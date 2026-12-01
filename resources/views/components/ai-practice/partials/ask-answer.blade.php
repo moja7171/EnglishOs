@@ -1,7 +1,7 @@
 {{--
     Ask & Answer with Moka. On the learner's turn they ask a question from
-    a Persian line and Moka answers it; on his turn Moka asks and the
-    learner answers from a Persian line. The sentence is checked on the
+    its key words or Persian line (see <x-ask-prompt>) and Moka answers it;
+    on his turn Moka asks and the learner answers about their own life. The sentence is checked on the
     spot; after a miss the learner repeats the right one. Needs $practice,
     $card, $current and the page's $audioFile.
 --}}
@@ -42,11 +42,7 @@
                 @endif
                 <button type="button" x-on:click="window.eosVoice?.speak(@js($step['correct']))" class="cursor-pointer text-sm font-bold text-accent-ink dark:text-accent-ink-dark">🔊 Listen</button>
             @elseif (! $finished)
-                <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">{{ $learnerAsks ? 'Ask in English' : 'Answer in English' }}</p>
-                <p dir="rtl" class="font-display text-2xl leading-snug font-extrabold text-ink dark:text-ink-dark">{{ $target['fa'] }}</p>
-                @if (filled($target['fa_extra']))
-                    <p dir="rtl" class="text-sm font-semibold text-ink-faint dark:text-ink-faint-dark">✨ اگر خواستی، بعدش: {{ $target['fa_extra'] }}</p>
-                @endif
+                <x-ask-prompt :level="$target" :question="$learnerAsks" :card="$card" />
             @endif
 
             @if (! $finished)

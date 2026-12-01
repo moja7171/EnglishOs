@@ -282,6 +282,7 @@ class AiPractice extends Model
             ...AskAnswerStep::levelToCheck($target, $this->askStep()),
             'friend' => $this->currentCard()['context_fa'] ?? null,
             'asked' => $this->isLearnersGameTurn() ? null : $this->askTeddyLine(),
+            'own_answer' => ! $this->isLearnersGameTurn(),
         ];
     }
 
