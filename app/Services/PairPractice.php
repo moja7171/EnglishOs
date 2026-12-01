@@ -43,7 +43,7 @@ class PairPractice
      */
     public const OWN_ERROR_CARDS = 1;
 
-    /** With Teddy, this many of the word cards are the learner's own words from My Words. */
+    /** With Moka, this many of the word cards are the learner's own words from My Words. */
     public const OWN_WORD_CARDS = 6;
 
     /**
@@ -667,7 +667,7 @@ class PairPractice
     }
 
     /**
-     * With Teddy the word cards are mostly the learner's own words from My
+     * With Moka the word cards are mostly the learner's own words from My
      * Words (OWN_WORD_CARDS of VOCABULARY_CARDS), newest and least reviewed
      * first. The rest come from the lessons, the words due for review
      * first. The learner answers the even cards, so their own words take

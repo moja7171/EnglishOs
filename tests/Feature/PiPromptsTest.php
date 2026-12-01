@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Mission;
+use App\Models\MissionRun;
+use App\Models\NotebookEntry;
 use App\Models\User;
+use App\Models\VocabularyWord;
 use App\Services\PiPrompts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -12,11 +15,7 @@ class PiPromptsTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * @param  list<array<string, mixed>>  $dayOneSteps
-     * @param  list<array<string, mixed>>  $laterSteps
-     */
-    private function makeMission(array $dayOneSteps = [], array $laterSteps = []): Mission
+    private function makeMission(): Mission
     {
         return Mission::create([
             'code' => 'M01',
@@ -24,102 +23,53 @@ class PiPromptsTest extends TestCase
             'module' => 'Me',
             'outcome' => 'I can talk about my daily routine.',
             'phases' => [
-                ['phase' => 'foundation', 'steps' => $dayOneSteps],
-                ['phase' => 'build', 'steps' => $laterSteps],
-                ['phase' => 'practice', 'steps' => $laterSteps],
-                ['phase' => 'challenge', 'steps' => []],
+                ['phase' => 'foundation', 'steps' => [
+                    ['key' => 'vocabulary_builder_1', 'words' => [['phrase' => 'get up'], ['phrase' => 'sleep in'], ['phrase' => 'feel like (something)']]],
+                    ['key' => 'grammar_in_context', 'focus' => 'Present Simple + Adverbs of Frequency'],
+                ]],
             ],
         ]);
     }
 
-    private function task(int $day, string $missionCode = 'M01', string $level = 'B1', ?int $seed = 7): array
+    public function test_the_prompt_brings_my_weakest_words_my_most_repeated_mistakes_and_my_grammar(): void
     {
-        return app(PiPrompts::class)->dayTask(User::factory()->make(['cefr_level' => $level]), $missionCode, $day, $seed);
+        $learner = User::factory()->create(['cefr_level' => 'A2+']);
+        MissionRun::findOrStart($learner, $this->makeMission());
+        VocabularyWord::create(['learner_id' => $learner->id, 'word' => 'strong word', 'repetitions' => 5, 'interval_days' => 40, 'last_reviewed_at' => now(), 'next_review_at' => now()->addMonth()]);
+        VocabularyWord::create(['learner_id' => $learner->id, 'word' => 'commute', 'repetitions' => 2, 'interval_days' => 1, 'last_reviewed_at' => now(), 'next_review_at' => now()]);
+        NotebookEntry::factory()->create(['learner_id' => $learner->id, 'original' => 'He go to work.', 'better' => 'He goes to work.', 'times_seen' => 4]);
+        NotebookEntry::factory()->create(['learner_id' => $learner->id, 'original' => 'Old one.', 'better' => 'Fixed one.', 'times_seen' => 9, 'learned_at' => now()]);
+
+        $task = app(PiPrompts::class)->weakPointsTask($learner);
+
+        $this->assertSame('commute', $task['words'][0], 'The weakest reviewed word comes first.');
+        $this->assertSame([['wrong' => 'He go to work.', 'right' => 'He goes to work.']], $task['mistakes']);
+        $this->assertSame('Present Simple + Adverbs of Frequency', $task['grammar']);
+        $this->assertStringContainsString('at A2+ level', $task['prompt']);
+        $this->assertStringContainsString('Words I find hard: commute', $task['prompt']);
+        $this->assertStringContainsString('"He go to work." → "He goes to work."', $task['prompt']);
+        $this->assertStringContainsString('Grammar I am learning now: Present Simple', $task['prompt']);
+        $this->assertStringContainsString('"Your weak points today:"', $task['prompt']);
+        $this->assertStringContainsString('"Next time, paste this:"', $task['prompt']);
+        $this->assertStringNotContainsString('Old one.', $task['prompt']);
     }
 
-    public function test_every_day_is_a_self_contained_free_chat_with_no_rounds_or_transcript(): void
+    public function test_a_new_learner_with_no_words_or_mistakes_gets_the_missions_words(): void
     {
         $this->makeMission();
 
-        foreach (range(1, 4) as $day) {
-            $task = $this->task($day, level: 'A2+');
+        $task = app(PiPrompts::class)->weakPointsTask(User::factory()->create());
 
-            $this->assertStringContainsString('at A2+ level', $task['prompt']);
-            $this->assertStringContainsString('like two friends', $task['prompt']);
-            $this->assertStringContainsString('not a teacher or an interviewer', $task['prompt']);
-            $this->assertStringContainsString('starting point is "My Daily Life"', $task['prompt']);
-            $this->assertStringContainsString('The chat can go anywhere.', $task['prompt']);
-            $this->assertStringContainsString('Ask one question at most in a turn. Sometimes ask none.', $task['prompt']);
-            $this->assertStringContainsString('Never ask something I already answered', $task['prompt']);
-            $this->assertStringContainsString('say "You can say:" and the corrected sentence', $task['prompt']);
-            $this->assertStringContainsString('after about 10 minutes', $task['prompt']);
-            $this->assertStringContainsString('this is enough for today', $task['prompt']);
-            $this->assertStringContainsString('If I ask to keep going, keep going.', $task['prompt']);
-            $this->assertStringContainsString('If I say "stop", end the chat.', $task['prompt']);
-            $this->assertStringNotContainsString('Round', $task['prompt']);
-            $this->assertStringNotContainsString('transcript', $task['prompt']);
-            $this->assertCount(3, $task['plan']);
-            $this->assertArrayNotHasKey('feedback', $task);
-        }
+        $this->assertSame(['get up', 'sleep in'], $task['words']);
+        $this->assertSame([], $task['mistakes']);
+        $this->assertStringNotContainsString('Mistakes I often make', $task['prompt']);
     }
 
-    public function test_no_day_uses_written_questions_or_the_missions_listening_video_or_reading(): void
-    {
-        $this->makeMission([
-            ['key' => 'listening', 'target_phrases' => [['phrase' => 'oversleep']], 'topic_summary' => 'Neil talks about mornings.'],
-            ['key' => 'daily_listen', 'shadow_lines' => ['Otherwise I\'m very grumpy.']],
-        ], [
-            ['key' => 'ai_conversation_1', 'interview_questions' => ['What time do you usually wake up?']],
-        ]);
-
-        foreach (range(1, 4) as $day) {
-            $prompt = $this->task($day)['prompt'];
-
-            $this->assertStringNotContainsString('What time do you usually wake up?', $prompt);
-            $this->assertStringNotContainsString('oversleep', $prompt);
-            $this->assertStringNotContainsString('Neil talks about mornings.', $prompt);
-            $this->assertStringNotContainsString('grumpy', $prompt);
-        }
-    }
-
-    public function test_the_days_differ_only_in_how_the_chat_opens(): void
+    public function test_the_notebook_offers_the_same_chat_with_pi(): void
     {
         $this->makeMission();
+        $this->actingAs(User::factory()->create());
 
-        $this->assertStringContainsString('Begin from my own daily life.', $this->task(1)['prompt']);
-        $this->assertStringContainsString('very short story of your own', $this->task(2)['prompt']);
-        $this->assertStringContainsString('agree or disagree', $this->task(3)['prompt']);
-        $this->assertStringContainsString('something I have really done', $this->task(4)['prompt']);
-    }
-
-    public function test_the_missions_grammar_is_not_forced_into_the_chat(): void
-    {
-        $this->makeMission([], [
-            ['key' => 'grammar_in_context', 'focus' => 'Present Simple + Adverbs of Frequency'],
-        ]);
-
-        foreach (range(1, 4) as $day) {
-            $this->assertStringNotContainsString('Present Simple', $this->task($day)['prompt']);
-        }
-    }
-
-    public function test_a_mission_not_seeded_yet_uses_its_roadmap_title(): void
-    {
-        $this->assertStringContainsString('starting point is "'.Mission::roadmapCatalog()['M05']['title'].'"', $this->task(1, 'M05')['prompt']);
-    }
-
-    public function test_the_same_seed_keeps_the_prompt_and_new_ones_bring_new_life_areas(): void
-    {
-        $this->makeMission();
-
-        $this->assertSame($this->task(1, seed: 42)['prompt'], $this->task(1, seed: 42)['prompt']);
-
-        $areas = collect(range(1, 20))->map(function (int $seed) {
-            preg_match("/Today's side of it: (.+?)\\. After/", $this->task(1, seed: $seed)['prompt'], $match);
-
-            return $match[1];
-        });
-
-        $this->assertGreaterThan(1, $areas->unique()->count());
+        $this->get(route('notebook.index'))->assertOk()->assertSee('Your weak points · with Pi')->assertSee('Copy &amp; open Pi', false);
     }
 }

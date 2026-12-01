@@ -28,7 +28,7 @@ class ActivityCalendar
         'vocab' => 'Vocab in Use',
         'extra' => 'Extra English',
         'pair' => 'Pair practice',
-        'ai-practice' => 'Practice with Teddy',
+        'ai-practice' => 'Practice with Moka',
         'game' => 'A game',
     ];
 

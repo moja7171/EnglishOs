@@ -94,6 +94,26 @@ class PairGameTest extends TestCase
         }
 
         $this->get(route('games.setup', 'picture-match'))->assertNotFound();
+
+        foreach ([PairGame::GAME_MINUTE, PairGame::GAME_ROLE, PairGame::GAME_TRUTHS, PairGame::GAME_RATHER] as $takenOut) {
+            $page->assertDontSee(route('games.setup', $takenOut), false);
+            $this->get(route('games.setup', $takenOut))->assertNotFound();
+        }
+    }
+
+    public function test_a_finished_game_with_a_friend_ticks_both_players_daily_talk_once(): void
+    {
+        $mission = $this->makeMission('M01', ['coffee', 'early']);
+        [$me, $friend] = User::factory()->count(2)->create();
+        $this->finishDayOne($me, $mission);
+        $this->finishDayOne($friend, $mission);
+
+        $this->playingGame(['user_a_id' => $me->id, 'user_b_id' => $friend->id, 'started_by_id' => $me->id, 'game' => PairGame::GAME_TABOO])->finish();
+
+        foreach ([$me, $friend] as $player) {
+            $this->assertTrue($player->fresh()->hasPracticedWithPiToday());
+            $this->assertSame(1, $player->piPracticeLogs()->count());
+        }
     }
 
     public function test_inviting_a_friend_creates_a_waiting_game_and_notifies_them(): void
@@ -649,9 +669,9 @@ class PairGameTest extends TestCase
         ]);
     }
 
-    public function test_a_story_has_a_first_line_of_its_mission_and_one_mission_word_per_turn(): void
+    public function test_a_story_has_a_first_line_of_its_mission_and_each_turn_a_word_written_for_that_line(): void
     {
-        $mission = $this->makeMission('M01', ['wake up', 'commute', 'usually', 'tired', 'breakfast']);
+        $mission = $this->makeMission('M01', ['get up', 'sleep in', 'cereal', 'commute']);
         $me = User::factory()->create();
         $friend = User::factory()->create();
         $this->finishDayOne($me, $mission);
@@ -662,8 +682,16 @@ class PairGameTest extends TestCase
 
         $this->assertCount(2 * StoryChainDeck::STORY_TURNS, $cards);
         $this->assertSame([0, 1], $cards->pluck('story')->unique()->values()->all());
-        $this->assertContains($cards->first()['line'], config('story_chain.M01'));
-        $this->assertEmpty($cards->pluck('word')->diff(['wake up', 'commute', 'usually', 'tired', 'breakfast']));
+
+        foreach ($cards->groupBy('story') as $story) {
+            $opening = collect(config('story_chain.M01'))->firstWhere('line', $story->first()['line']);
+            $this->assertNotNull($opening);
+            $this->assertEmpty($story->pluck('word')->diff($opening['words']), 'Every word fits its own story.');
+
+            // Words from the days both have done come first.
+            $done = collect($opening['words'])->intersect(['get up', 'sleep in', 'cereal'])->values();
+            $this->assertEqualsCanonicalizing($done->all(), $story->pluck('word')->take($done->count())->all());
+        }
     }
 
     public function test_the_story_passes_on_by_itself_and_the_listener_ticks_the_word_once(): void

@@ -168,7 +168,7 @@ class FriendActivity
             'vocab' => ['Vocab in Use', 'A lesson of the book'],
             'extra' => ['Extra English', 'An episode of the sitcom'],
             'pair' => ['Pair practice', '12 minutes with a friend'],
-            'ai-practice' => ['Practice with Teddy', 'Your AI classmate'],
+            'ai-practice' => ['Practice with Moka', 'Your AI classmate'],
         ];
 
         foreach ($labels as $activity => [$title, $line]) {

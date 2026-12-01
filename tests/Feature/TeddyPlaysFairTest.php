@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Teddy slips now and then and the learner catches it, his own words come
+ * Moka slips now and then and the learner catches it, his own words come
  * first for the learner, the guessing game never repeats a question and he
  * plays at the level the learner's last games call for.
  */
@@ -47,7 +47,7 @@ class TeddyPlaysFairTest extends TestCase
     }
 
     /**
-     * @param  list<int>  $slips  vocabulary positions Teddy slips on
+     * @param  list<int>  $slips  vocabulary positions Moka slips on
      */
     private function roundWithSlips(array $slips): AiPractice
     {
@@ -84,10 +84,10 @@ class TeddyPlaysFairTest extends TestCase
         $practice = $this->roundWithSlips([1]);
 
         Livewire::test('ai-practice.session', ['practice' => $practice])
-            ->assertSee('Did Teddy get it right?')
+            ->assertSee('Did Moka get it right?')
             ->assertDontSee('Next')
             ->call('judgeTeddy', 'mistake')
-            ->assertSee('You caught it! Teddy slipped.')
+            ->assertSee('You caught it! Moka slipped.')
             ->assertSee('lunch')
             ->assertSee('Next')
             ->call('judgeTeddy', 'right');
@@ -102,15 +102,15 @@ class TeddyPlaysFairTest extends TestCase
     public function test_missing_his_slip_or_doubting_a_right_turn_scores_nothing(): void
     {
         $missed = $this->roundWithSlips([1]);
-        Livewire::test('ai-practice.session', ['practice' => $missed])->call('judgeTeddy', 'right')->assertSee('Teddy slipped, and you missed it.');
+        Livewire::test('ai-practice.session', ['practice' => $missed])->call('judgeTeddy', 'right')->assertSee('Moka slipped, and you missed it.');
         $this->assertSame(0, $missed->refresh()->score);
 
         $doubted = $this->roundWithSlips([]);
-        Livewire::test('ai-practice.session', ['practice' => $doubted])->call('judgeTeddy', 'mistake')->assertSee('Teddy was right this time.');
+        Livewire::test('ai-practice.session', ['practice' => $doubted])->call('judgeTeddy', 'mistake')->assertSee('Moka was right this time.');
         $this->assertSame(0, $doubted->refresh()->score);
 
         $right = $this->roundWithSlips([]);
-        Livewire::test('ai-practice.session', ['practice' => $right])->call('judgeTeddy', 'right')->assertSee('Right, Teddy had it.');
+        Livewire::test('ai-practice.session', ['practice' => $right])->call('judgeTeddy', 'right')->assertSee('Right, Moka had it.');
         $this->assertSame(1, $right->refresh()->score);
     }
 

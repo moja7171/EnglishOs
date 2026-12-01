@@ -485,6 +485,7 @@ class PairPracticeSession extends Model
         if (count($this->results ?? []) >= self::MIN_COUNTED_CARDS) {
             foreach ([$this->userA, $this->userB] as $player) {
                 app(StreakRing::class)->record($player, 'pair');
+                $player->recordDailyTalkWithAFriend();
             }
         }
 

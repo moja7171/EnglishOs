@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ListeningShadowLines;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -195,7 +196,7 @@ class Mission extends Model
     protected function phases(): Attribute
     {
         return Attribute::make(
-            get: fn (?string $value): ?array => $value === null ? null : $this->withoutHiddenSteps($this->fromJson($value)),
+            get: fn (?string $value): ?array => $value === null ? null : $this->withShadowSteps($this->withoutHiddenSteps($this->fromJson($value))),
             set: fn (?array $value): ?string => $value === null ? null : $this->asJson($value),
         );
     }
@@ -217,6 +218,43 @@ class Mission extends Model
                 $phase['steps'] ?? [],
                 fn ($step) => ! in_array(is_array($step) ? ($step['key'] ?? null) : $step, $hidden, true),
             ));
+        }
+
+        return $phases;
+    }
+
+    /**
+     * The two shadowing steps (config/missions.php shadow_steps): one right
+     * after Day 1's Listening, one opening Day 4.
+     *
+     * @param  array<int, array<string, mixed>>  $phases
+     * @return array<int, array<string, mixed>>
+     */
+    private function withShadowSteps(array $phases): array
+    {
+        if (! config('missions.shadow_steps') || $this->code === null) {
+            return $phases;
+        }
+
+        $lines = app(ListeningShadowLines::class);
+
+        foreach (ListeningShadowLines::DAYS as $day) {
+            $index = $day - 1;
+            $keys = collect($phases[$index]['steps'] ?? [])->map(fn ($step) => is_array($step) ? ($step['key'] ?? null) : $step);
+            $listeningAt = $keys->search('listening');
+
+            if (! isset($phases[$index]) || ! $lines->has($this, $day) || $keys->contains('shadowing_'.$day) || ($day === 1 && $listeningAt === false)) {
+                continue;
+            }
+
+            $step = [
+                'key' => 'shadowing_'.$day,
+                'label' => 'Shadowing',
+                'duration_minutes' => $day === 1 ? 5 : 7,
+                'hook' => $day === 1 ? 'Say 5 lines from the talk, just like them.' : 'Hear the talk once more, then say 8 lines like them.',
+            ];
+
+            array_splice($phases[$index]['steps'], $day === 1 ? $listeningAt + 1 : 0, 0, [$step]);
         }
 
         return $phases;

@@ -1,11 +1,11 @@
 {{--
-    One of Teddy's turns as a person's would look: his face, his name, three
+    One of Moka's turns as a person's would look: his face, his name, three
     bouncing dots for about a second as if he were thinking, then his words
     on screen while he says them aloud in his own voice (window.eosVoice.teddy,
     see resources/js/app.js). The face rings while he talks.
 
     @param string $say The words to speak, plain text.
-    @param string|null $label The small line over his words (default "Teddy").
+    @param string|null $label The small line over his words (default "Moka").
     @param bool $blur His words are heard first and stay blurred until tapped
         (see <x-heard-text>); a phone with no English voice shows them at once.
 --}}
@@ -18,9 +18,9 @@
 >
     <x-teddy-avatar class="h-9 w-9 transition-shadow" x-bind:class="talking ? 'ring-2 ring-accent dark:ring-accent-dark' : ''" />
     <div class="min-w-0 flex-1 rounded-2xl rounded-ss-md bg-surface-sunken p-3 text-start dark:bg-surface-sunken-dark">
-        <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">{{ $label ?? 'Teddy' }}</p>
+        <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">{{ $label ?? 'Moka' }}</p>
         <div x-show="thinking" class="flex items-center gap-1 py-2" role="status">
-            <span class="sr-only">Teddy is thinking</span>
+            <span class="sr-only">Moka is thinking</span>
             <span class="h-2 w-2 animate-bounce rounded-full bg-ink-faint dark:bg-ink-faint-dark"></span>
             <span class="h-2 w-2 animate-bounce rounded-full bg-ink-faint [animation-delay:150ms] dark:bg-ink-faint-dark"></span>
             <span class="h-2 w-2 animate-bounce rounded-full bg-ink-faint [animation-delay:300ms] dark:bg-ink-faint-dark"></span>

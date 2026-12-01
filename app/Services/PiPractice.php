@@ -7,7 +7,7 @@ use App\Models\User;
 
 /**
  * The daily voice practice with Pi, outside the app: which program day's
- * practice (App\Services\PiPrompts::dayTask()) the learner is pointed at.
+ * practice (App\Services\PiPrompts::weakPointsTask()) the learner is pointed at.
  *
  * It is meant as the last 10 minutes of a learner's day, but a program day
  * is progress-based, not calendar-based (see ProgramPlanner). Finishing a
@@ -31,7 +31,7 @@ class PiPractice
 
     /**
      * Whether Ask & Answer has situations written for this mission day: where it
-     * has, the Daily talk is that game (with Teddy or a friend) and Pi is the
+     * has, the Daily talk is that game (with Moka or a friend) and Pi is the
      * optional free talk.
      */
     public static function hasAskAnswer(string $missionCode, int $dayNumber): bool

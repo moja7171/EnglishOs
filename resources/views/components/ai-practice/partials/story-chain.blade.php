@@ -1,5 +1,5 @@
 {{--
-    Story Chain with Teddy. The learner records a line with their word and he
+    Story Chain with Moka. The learner records a line with their word and he
     goes on at once; his last line ends the story. Skip lets him go on alone.
     Needs $practice, $card, $current.
 --}}
@@ -28,7 +28,7 @@
             $asking = $ended && $spotted === null;
         @endphp
         @if ($asking)
-            <p class="text-sm font-bold text-ink dark:text-ink-dark">Did Teddy make a mistake? Tap his line, or say there wasn’t one.</p>
+            <p class="text-sm font-bold text-ink dark:text-ink-dark">Did Moka make a mistake? Tap his line, or say there wasn’t one.</p>
         @endif
 
         @foreach ($lines as $line)
@@ -39,7 +39,7 @@
                 'ms-6 bg-success-soft dark:bg-success-soft-dark' => $line['who'] === 'you',
                 'me-6 bg-surface-sunken dark:bg-surface-sunken-dark' => $line['who'] !== 'you',
             ])>
-                <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">{{ $line['who'] === 'you' ? 'You' : 'Teddy' }}</p>
+                <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">{{ $line['who'] === 'you' ? 'You' : 'Moka' }}</p>
                 {{ $line['text'] }}
                 @if ($spotted !== null && isset($line['fix']))
                     <span class="mt-1 block text-xs font-extrabold text-success dark:text-success-dark">Better: {{ $line['fix'] }}</span>
@@ -51,11 +51,14 @@
         @elseif ($spotted !== null)
             @php $right = $spotted === -1 ? ! $hadSlip : isset($lines[$spotted]['fix']); @endphp
             <x-feedback-cue wire:key="story-slip-cue" :kind="$right ? 'right' : 'wrong'" />
+            @if ($right && $spotted !== -1)
+                <x-moka-talks wire:key="story-shy" mood="shy" :line="config('moka_voice.lines.caught')" fa="ای وای! مچم رو گرفتی." size="w-24" />
+            @endif
             <p class="text-center text-sm font-extrabold {{ $right ? 'text-success dark:text-success-dark' : 'text-warning-ink' }}">
                 @if ($spotted === -1)
                     {{ $hadSlip ? 'There was a slip. It is marked in green.' : '✓ Right, no mistake.' }}
                 @else
-                    {{ $right ? '✓ You found Teddy’s slip!' : ($hadSlip ? 'Not that one. The slip is marked in green.' : 'There was no mistake this time.') }}
+                    {{ $right ? '✓ You found Moka’s slip!' : ($hadSlip ? 'Not that one. The slip is marked in green.' : 'There was no mistake this time.') }}
                 @endif
             </p>
         @endif

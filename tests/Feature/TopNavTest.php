@@ -88,7 +88,7 @@ class TopNavTest extends TestCase
     public function test_the_signed_out_header_keeps_the_wordmark_and_has_no_bottom_nav(): void
     {
         $this->get(route('login'))
-            ->assertSee('English <span', false)
+            ->assertSee('>Moka</span>', false)
             ->assertDontSee('aria-label="Primary"', false);
     }
 

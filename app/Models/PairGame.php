@@ -113,13 +113,16 @@ class PairGame extends Model
     /**
      * Every game on the Games page, in the order of its tiles. Only the
      * playable ones can be picked; the others are shown as coming soon.
+     * Just a Minute, Role-play, Two Truths and Would You Rather were taken
+     * out (2026-12-01): their code stays so games already played still
+     * show, but no new one can start.
      *
      * @var list<string>
      */
-    public const GAMES = [self::GAME_ASK, self::GAME_TABOO, self::GAME_WHO, self::GAME_MINUTE, self::GAME_STORY, self::GAME_ROLE, self::GAME_TRUTHS, self::GAME_RATHER];
+    public const GAMES = [self::GAME_ASK, self::GAME_TABOO, self::GAME_WHO, self::GAME_STORY];
 
     /** @var list<string> */
-    public const PLAYABLE = [self::GAME_ASK, self::GAME_TABOO, self::GAME_WHO, self::GAME_MINUTE, self::GAME_STORY, self::GAME_ROLE, self::GAME_TRUTHS, self::GAME_RATHER];
+    public const PLAYABLE = [self::GAME_ASK, self::GAME_TABOO, self::GAME_WHO, self::GAME_STORY];
 
     /** @var list<int> */
     /**
@@ -1288,9 +1291,11 @@ class PairGame extends Model
             return;
         }
 
-        // A finished game is a slice of both players' day, like a pair practice.
+        // A finished game is a slice of both players' day, like a pair
+        // practice, and their Daily talk when nothing else ticked it.
         foreach ([$this->userA, $this->userB] as $player) {
             app(StreakRing::class)->record($player, 'game');
+            $player->recordDailyTalkWithAFriend();
         }
     }
 

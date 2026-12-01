@@ -87,7 +87,7 @@ new class extends Component
 
         return $target + [
             'game' => PiPractice::hasAskAnswer($target['missionCode'], $target['dayNumber']),
-            'title' => PiPrompts::DAYS[$target['dayNumber']]['title'],
+            'title' => PiPrompts::TITLE,
             // The day's Daily talk also counts when it was done on an
             // earlier calendar day — the card ticks it, so no minutes left.
             'practicedToday' => $learner->hasPracticedWithPiToday()
@@ -186,7 +186,7 @@ new class extends Component
         }
 
         if ($this->piLeft) {
-            return ['key' => 'pi', 'title' => ($this->piPractice['game'] ?? false) ? 'Ask & Answer' : 'Daily talk', 'sub' => ($this->piPractice['game'] ?? false) ? 'With Teddy or a friend · '.PiPractice::MINUTES.' min' : $this->piPractice['title'].' · '.PiPractice::MINUTES.' min', 'icon' => 'heroicon-s-chat-bubble-left-right', 'url' => route('pi.practice')];
+            return ['key' => 'pi', 'title' => ($this->piPractice['game'] ?? false) ? 'Ask & Answer' : 'Daily talk', 'sub' => ($this->piPractice['game'] ?? false) ? 'With Moka or a friend · '.PiPractice::MINUTES.' min' : $this->piPractice['title'].' · '.PiPractice::MINUTES.' min', 'icon' => 'heroicon-s-chat-bubble-left-right', 'url' => route('pi.practice')];
         }
 
         return null;
@@ -624,6 +624,9 @@ new class extends Component
             </a>
         </header>
     @endif
+
+    {{-- Moka: asleep until something is done today, then the day's question; he dances when the day is done. --}}
+    <livewire:moka.home />
 
     {{-- Today — the one thing this page must answer (see ProgramPlanner). --}}
     @php $daysBelow = $today['kind'] === 'mission_day' ? $this->missionDays !== [] : (bool) $this->nextMissionStrip && $today['kind'] === 'start_next'; @endphp

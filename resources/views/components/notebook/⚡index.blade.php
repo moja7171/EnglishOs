@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use App\Services\GrammarShelf;
 use App\Services\MissionGrid;
+use App\Services\PiPrompts;
 use App\Services\WordDetails;
 use App\Services\WordSentences;
 use Livewire\Attributes\Computed;
@@ -74,6 +75,18 @@ new class extends Component
      *
      * @return Collection<int, NotebookEntry>
      */
+    /**
+     * The chat with Pi about the learner's weak words and mistakes, on the
+     * Mistakes tab (the same as on the Pi page).
+     *
+     * @return array{title: string, goal: string, words: list<string>, mistakes: list<array{wrong: string, right: string}>, grammar: ?string, plan: list<string>, prompt: string}
+     */
+    #[Computed]
+    public function piTask(): array
+    {
+        return app(PiPrompts::class)->weakPointsTask(auth()->user());
+    }
+
     #[Computed]
     public function entries(): Collection
     {
@@ -729,6 +742,8 @@ new class extends Component
                 </div>
             </div>
         @endif
+
+        <x-pi-weak-points :task="$this->piTask" copied-key="eos-pi-copied:notebook" />
 
         @if ($active->isEmpty() && $learnedEntries->isEmpty())
             <p class="py-6 text-center text-sm text-ink-faint dark:text-ink-faint-dark">No mistakes saved yet.</p>

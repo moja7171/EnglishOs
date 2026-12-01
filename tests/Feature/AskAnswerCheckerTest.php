@@ -92,6 +92,26 @@ class AskAnswerCheckerTest extends TestCase
         $this->assertSame('ai', $result['by']);
     }
 
+    public function test_an_answer_about_the_learners_own_life_tells_the_ai_their_own_facts_are_right(): void
+    {
+        $checker = $this->checker(fn (MockInterface $mock) => $mock->shouldReceive('chat')->once()
+            ->withArgs(fn (array $messages) => str_contains($messages[0]['text'], 'answers about their OWN life'))
+            ->andReturn('{"ok": true, "correct": "x", "why": null, "extra": false}'));
+
+        $answer = ['fa' => 'بگو اغلب زنگ می‌زنم', 'en' => 'I call often.', 'asked' => 'How do you keep in touch?', 'own_answer' => true];
+
+        $this->assertSame('ok', $checker->check($answer, 'We send messages every day.')['status']);
+    }
+
+    public function test_a_question_is_not_sent_as_the_learners_own_answer(): void
+    {
+        $checker = $this->checker(fn (MockInterface $mock) => $mock->shouldReceive('chat')->once()
+            ->withArgs(fn (array $messages) => ! str_contains($messages[0]['text'], 'OWN life'))
+            ->andReturn('{"ok": true, "correct": "x", "why": null, "extra": false}'));
+
+        $checker->check($this->level(), 'Do you work on Saturday and Sunday?');
+    }
+
     public function test_the_ai_can_say_what_to_say_instead(): void
     {
         $checker = $this->checker(fn (MockInterface $mock) => $mock->shouldReceive('chat')->once()->andReturn('{"ok": false, "correct": "Are you working this weekend?", "why": "فعل کمکی اشتباه است.", "extra": false}'));

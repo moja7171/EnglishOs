@@ -1,13 +1,13 @@
 // Minimal service worker — its jobs are satisfying the browser's PWA
 // installability requirement (a registered SW with a fetch handler) and
 // showing phone alerts (push events, below).
-// English OS is a server-rendered Livewire app; there is no meaningful
+// Moka (English OS) is a server-rendered Livewire app; there is no meaningful
 // offline experience to build here (every step needs a live round-trip
 // for AI checks, evidence saves, etc.), so this deliberately does NOT
 // implement an offline-first cache strategy. It only caches the small set
 // of static, rarely-changing assets below, and otherwise passes every
 // request straight to the network — never serves a stale cached page.
-const CACHE_NAME = 'englishos-shell-v2';
+const CACHE_NAME = 'englishos-shell-v4';
 const SHELL_ASSETS = [
     '/favicon.svg',
     '/favicon.ico',
@@ -59,7 +59,7 @@ self.addEventListener('push', (event) => {
         ? self.navigator.setAppBadge(unread).catch(() => {})
         : Promise.resolve();
 
-    event.waitUntil(Promise.all([self.registration.showNotification(payload.title || 'English OS', options), badge]));
+    event.waitUntil(Promise.all([self.registration.showNotification(payload.title || 'Moka', options), badge]));
 });
 
 self.addEventListener('notificationclick', (event) => {

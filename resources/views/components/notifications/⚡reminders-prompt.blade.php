@@ -173,7 +173,7 @@ new class extends Component
                                 On iPhone, first add the app to your Home Screen: <b>Share</b> → <b>Add to Home Screen</b>, then open it from the new icon.
                             </p>
                             <p x-show="push.denied" x-cloak class="rounded-xl bg-surface-sunken p-3 text-xs text-ink-soft dark:bg-surface-sunken-dark dark:text-ink-soft-dark">
-                                Notifications are blocked for English OS — allow them in your browser or phone settings.
+                                Notifications are blocked for Moka — allow them in your browser or phone settings.
                             </p>
                             <p x-show="push.error" x-cloak x-text="push.error" class="text-xs text-danger-ink"></p>
                             <button

@@ -1,6 +1,6 @@
 {{--
-    A word, grammar or speaking card with Teddy. On the learner's turn they
-    answer aloud and Teddy checks it; on his turn he says the deck's answer
+    A word, grammar or speaking card with Moka. On the learner's turn they
+    answer aloud and Moka checks it; on his turn he says the deck's answer
     and the learner listens. Needs $practice, $card, $current, $stage.
 --}}
 @php
@@ -68,20 +68,23 @@
             </x-teddy-says>
             @if ($judged === null)
                 <div class="space-y-2">
-                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">Did Teddy get it right?</p>
+                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">Did Moka get it right?</p>
                     <div class="grid grid-cols-2 gap-2">
                         <button type="button" wire:click="judgeTeddy('right')" wire:loading.attr="disabled" wire:target="judgeTeddy" class="cursor-pointer rounded-2xl bg-success-soft py-3 text-sm font-extrabold text-success disabled:opacity-50 dark:bg-success-soft-dark dark:text-success-dark">✓ Right</button>
                         <button type="button" wire:click="judgeTeddy('mistake')" wire:loading.attr="disabled" wire:target="judgeTeddy" class="cursor-pointer rounded-2xl bg-warning-soft py-3 text-sm font-extrabold text-warning-ink disabled:opacity-50">✗ Mistake</button>
                     </div>
                 </div>
             @else
+                @if ($current['teddy_wrong'] && $current['right_call'])
+                    <x-moka-talks wire:key="shy-{{ $stage }}-{{ $practice->position }}" mood="shy" :line="config('moka_voice.lines.caught')" fa="ای وای! مچم رو گرفتی." size="w-24" />
+                @endif
                 <div wire:key="judged-{{ $stage }}-{{ $practice->position }}" @class(['rounded-xl p-3 text-start', 'bg-success-soft dark:bg-success-soft-dark' => $current['right_call'], 'bg-warning-soft' => ! $current['right_call']])>
                     <x-feedback-cue :kind="$current['right_call'] ? 'right' : 'wrong'" />
                     <p @class(['text-sm font-bold', 'text-success dark:text-success-dark' => $current['right_call'], 'text-warning-ink' => ! $current['right_call']])>
                         @if ($current['teddy_wrong'])
-                            {{ $current['right_call'] ? '✓ You caught it! Teddy slipped.' : 'Teddy slipped, and you missed it.' }}
+                            {{ $current['right_call'] ? '✓ You caught it! Moka slipped.' : 'Moka slipped, and you missed it.' }}
                         @else
-                            {{ $current['right_call'] ? '✓ Right, Teddy had it.' : 'Teddy was right this time.' }}
+                            {{ $current['right_call'] ? '✓ Right, Moka had it.' : 'Moka was right this time.' }}
                         @endif
                     </p>
                     <p class="mt-1 flex items-center gap-2 text-base font-semibold text-ink dark:text-ink-dark">{{ $card['answer'] }} <x-speak-button :text="$card['answer']" voice="teddy" /></p>
@@ -89,6 +92,8 @@
             @endif
         @elseif ($current === null)
             <div wire:key="recorder-{{ $stage }}-{{ $practice->position }}" class="flex flex-col items-center gap-2">
+                <div wire:loading.remove wire:target="submitAnswer"><x-moka mood="idle" listens class="h-auto w-20" /></div>
+                <div wire:loading wire:target="submitAnswer"><x-moka mood="think" class="h-auto w-20" /></div>
                 <x-voice-recorder big field="audioFile" :file="$audioFile" on-recorded="submitAnswer" file-name="answer.webm" />
                 <p wire:loading wire:target="submitAnswer" class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Listening…</p>
             </div>
@@ -96,6 +101,7 @@
             @php $wentWell = $current['correct'] !== false; @endphp
             @if ($current['correct'] !== null)
                 <x-feedback-cue wire:key="cue-{{ $stage }}-{{ $practice->position }}" :kind="$wentWell ? 'right' : 'wrong'" />
+                <x-moka-talks wire:key="react-{{ $stage }}-{{ $practice->position }}" :mood="$wentWell ? 'happy' : 'sad'" :line="$wentWell ? $practice->learner->mokaLine('Nice one', '!') : config('moka_voice.lines.almost_again')" :say="$wentWell ? config('moka_voice.lines.nice') : config('moka_voice.lines.almost_again')" :fa="$wentWell ? 'آفرین!' : 'نزدیک بود!'" size="w-20" />
             @endif
             <div @class(['rounded-xl p-3', 'bg-success-soft dark:bg-success-soft-dark' => $wentWell, 'bg-warning-soft' => ! $wentWell])>
                 <p @class(['text-xs font-semibold', 'text-ink-soft dark:text-ink-soft-dark' => $wentWell, 'text-warning-ink' => ! $wentWell])>I heard</p>

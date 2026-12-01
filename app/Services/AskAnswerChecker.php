@@ -18,7 +18,8 @@ use Throwable;
  * A "level" is the array stored on AskAnswerItem: fa, fa_extra, en,
  * en_extra, alt and wrong — plus, when the call site knows them, `friend`
  * (what the friend said, in Persian) and `asked` (for an answer, the
- * question that was asked).
+ * question that was asked) and `own_answer` (an answer about the learner's
+ * own life, where the Persian line is only an idea).
  */
 class AskAnswerChecker
 {
@@ -190,6 +191,10 @@ class AskAnswerChecker
 
         if (filled($level['asked'] ?? null)) {
             $lines[] = "The question the learner is answering: \"{$level['asked']}\"";
+        }
+
+        if ($level['own_answer'] ?? false) {
+            $lines[] = 'The learner answers about their OWN life: the Persian task and the example are only an idea. Their own facts, words and details are right, as long as the sentence really answers the question.';
         }
 
         $lines[] = "Example sentence: \"{$level['en']}\"";

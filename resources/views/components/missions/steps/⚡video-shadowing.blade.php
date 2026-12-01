@@ -5,7 +5,6 @@ use App\Livewire\Concerns\KeepsShadowDrafts;
 use App\Livewire\Concerns\PreviewsStep;
 use App\Livewire\Concerns\TracksAiUsage;
 use App\Livewire\Concerns\TracksCheckAttempts;
-use App\Livewire\Concerns\TracksVocabularyNotebook;
 use App\Models\Evidence;
 use App\Models\MissionRun;
 use Illuminate\Http\UploadedFile;
@@ -15,7 +14,8 @@ use Livewire\WithFileUploads;
 /**
  * Video Shadowing, one task per screen (lesson design 7): watch once with
  * one 🎯 line, the true/false cards one per screen, the video's
- * expressions on one screen (they join My Words by themselves), then each
+ * expressions on one screen (shown only: My Words is filled by Vocabulary
+ * Builder and Vocab in Use alone), then each
  * line on its own screen — that bit of the video plays, then the big mic.
  */
 new class extends Component
@@ -25,7 +25,6 @@ new class extends Component
     use PreviewsStep;
     use TracksAiUsage;
     use TracksCheckAttempts;
-    use TracksVocabularyNotebook;
     use WithFileUploads;
 
     public MissionRun $run;
@@ -137,24 +136,8 @@ new class extends Component
 
         $this->saveShadowEvidence();
 
-        // The video's expressions join My Words by themselves (lesson design 7).
-        $this->initWordsToTrack();
-        $this->addWordsToNotebook();
-
         $this->dispatch('clear-draft', prefix: $this->draftPrefix());
         $this->redirect($this->run->urlAfterSavingAStep(), navigate: true);
-    }
-
-    /**
-     * @return list<array{word: string, meaning: string}>
-     */
-    protected function notebookCandidates(): array
-    {
-        return collect($this->run->mission->stepContent('video_shadowing')['target_phrases'] ?? [])
-            ->filter(fn ($item) => filled($item['phrase'] ?? null))
-            ->map(fn ($item) => ['word' => $item['phrase'], 'meaning' => $item['meaning'] ?? ''])
-            ->values()
-            ->all();
     }
 
     protected function phaseKey(): string

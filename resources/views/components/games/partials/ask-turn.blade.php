@@ -1,7 +1,8 @@
 {{--
-    One step of an Ask & Answer round. The speaker sees the Persian line
-    (and a fainter "say more" line), records the English sentence and gets
-    it checked on the spot; after a miss they repeat the corrected sentence.
+    One step of an Ask & Answer round. The speaker sees what to ask (key
+    words or a Persian line) or answers about their own life (see
+    <x-ask-prompt>), records the English sentence and gets it checked on
+    the spot; after a miss they repeat the corrected sentence.
     The other phone shows the English sentence blurred — a tap opens it — so
     the friend can help. Needs the arena's $pairGame, $turn, $card,
     $turnIndex, $me, $friend and the play page's $audioFile / $askError.
@@ -50,11 +51,7 @@
                 @endif
                 <button type="button" x-on:click="window.eosVoice?.speak(@js($step['correct']))" class="cursor-pointer text-sm font-bold text-accent-ink dark:text-accent-ink-dark">🔊 Listen</button>
             @else
-                <p class="text-xs font-extrabold tracking-wider text-ink-faint uppercase dark:text-ink-faint-dark">{{ $isQuestion ? 'Ask' : 'Answer' }} in English</p>
-                <p dir="rtl" class="font-display text-2xl leading-snug font-extrabold">{{ $level['fa'] }}</p>
-                @if (filled($level['fa_extra']))
-                    <p dir="rtl" class="text-sm font-semibold text-ink-faint dark:text-ink-faint-dark">✨ اگر خواستی، بعدش: {{ $level['fa_extra'] }}</p>
-                @endif
+                <x-ask-prompt :level="$level" :question="$isQuestion" :card="$card" />
             @endif
         </div>
 
@@ -80,13 +77,13 @@
         </div>
     @else
         <div wire:key="ask-help-{{ $turnIndex }}-{{ $phase }}-{{ $step['tries'] }}" x-data="{ open: false }" class="space-y-2">
-            <p class="text-center text-xs font-extrabold tracking-wider text-ink-faint uppercase dark:text-ink-faint-dark">{{ $speaker->name }} should say</p>
+            <p class="text-center text-xs font-extrabold tracking-wider text-ink-faint uppercase dark:text-ink-faint-dark">{{ $isQuestion || $missed ? $speaker->name.' should say' : 'An example answer' }}</p>
             <button type="button" x-on:click="open = ! open" class="block w-full cursor-pointer rounded-2xl border border-line bg-surface p-5 text-center dark:border-line-dark dark:bg-surface-dark">
                 <span x-bind:class="open ? '' : 'blur-md select-none'" class="block font-display text-2xl leading-tight font-extrabold break-words text-ink transition dark:text-ink-dark" dir="ltr">{{ $missed ? $step['correct'] : $level['en'] }}</span>
                 @if (filled($level['en_extra']) && ! $missed)
                     <span x-bind:class="open ? '' : 'blur-md select-none'" class="mt-2 block text-sm font-semibold text-ink-faint transition dark:text-ink-faint-dark" dir="ltr">✨ {{ $level['en_extra'] }}</span>
                 @endif
-                <span x-show="! open" class="mt-3 block text-xs font-bold text-accent-ink dark:text-accent-ink-dark">Tap to check your friend</span>
+                <span x-show="! open" class="mt-3 block text-xs font-bold text-accent-ink dark:text-accent-ink-dark">{{ $isQuestion || $missed ? 'Tap to check your friend' : 'Tap to see an example' }}</span>
             </button>
         </div>
         <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">

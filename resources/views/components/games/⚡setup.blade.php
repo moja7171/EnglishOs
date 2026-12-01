@@ -174,7 +174,7 @@ new class extends Component
     }
 
     /**
-     * The same game with Teddy, no friend needed.
+     * The same game with Moka, no friend needed.
      */
     public function playWithAi(): void
     {
@@ -237,7 +237,7 @@ new class extends Component
                 <div class="card space-y-2 p-4">
                     <p class="text-xs font-extrabold tracking-wider text-ink-faint uppercase dark:text-ink-faint-dark">Play with</p>
                     @include('components.games.partials.teddy-tile')
-                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">With Teddy your voice is recorded.</p>
+                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">With Moka your voice is recorded.</p>
                 </div>
             @endif
             <div class="rounded-2xl border border-dashed border-line p-5 text-center dark:border-line-dark">
@@ -281,7 +281,7 @@ new class extends Component
                 </div>
                 <x-friend-sheet show="allFriends" label="All friends" :friends="$this->allFriends" :action-for="fn ($friend) => '$set(\'friend\', '.$friend->id.')'" />
                 @if ($teddyPlays)
-                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">With Teddy your voice is recorded.</p>
+                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">With Moka your voice is recorded.</p>
                 @endif
             </div>
 

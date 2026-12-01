@@ -195,6 +195,7 @@ class VideoShadowingStepTest extends TestCase
         $this->assertSame([0, 2, 3], $lineIndices->all());
 
         $this->assertSame('daily_listen_3', $run->fresh()->currentStepKey());
+        $this->assertDatabaseMissing('vocabulary_words', ['learner_id' => $run->learner_id]);
     }
 
     public function test_shadowing_all_the_lines_still_works(): void

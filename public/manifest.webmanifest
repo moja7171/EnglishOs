@@ -1,7 +1,7 @@
 {
-    "name": "English OS",
-    "short_name": "English OS",
-    "description": "Mission-based English learning for real, spoken fluency.",
+    "name": "Moka",
+    "short_name": "Moka",
+    "description": "Learn English with Moka.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",

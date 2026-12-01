@@ -142,9 +142,9 @@ trait PlaysAskAnswer
     /**
      * What the checker needs to judge a sentence that is not the example:
      * what the friend said (a follow-up) and, for an answer, the question
-     * that was asked.
+     * that was asked and that the answer is the speaker's own.
      *
-     * @return array{friend: ?string, asked: ?string}
+     * @return array{friend: ?string, asked: ?string, own_answer: bool}
      */
     private function askCheckContext(): array
     {
@@ -159,7 +159,7 @@ trait PlaysAskAnswer
             }
         }
 
-        return ['friend' => $card['context_fa'] ?? null, 'asked' => $asked];
+        return ['friend' => $card['context_fa'] ?? null, 'asked' => $asked, 'own_answer' => $this->phase() === self::PHASE_ANSWER];
     }
 
     /**

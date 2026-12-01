@@ -556,6 +556,10 @@ class PairPracticeTest extends TestCase
             ->assertSee('For your review (saved)')
             ->assertSee('word 0');
 
+        // A counted round is both players' Daily talk too.
+        $this->assertTrue($first->fresh()->hasPracticedWithPiToday());
+        $this->assertTrue($second->fresh()->hasPracticedWithPiToday());
+
         $this->assertDatabaseHas('vocabulary_words', ['learner_id' => $first->id, 'word' => 'word 0', 'meaning_fa' => 'واژه 0']);
         $this->assertDatabaseMissing('vocabulary_words', ['learner_id' => $second->id, 'word' => 'word 0']);
     }

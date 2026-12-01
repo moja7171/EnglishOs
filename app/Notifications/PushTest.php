@@ -23,7 +23,7 @@ class PushTest extends Notification
     public function toWebPush(object $notifiable, Notification $notification): WebPushMessage
     {
         return (new WebPushMessage)
-            ->title(config('app.name', 'English OS'))
+            ->title('Moka')
             ->body('Phone alerts are working on this device.')
             ->icon('/icon-192.png')
             ->badge('/badge-96.png')

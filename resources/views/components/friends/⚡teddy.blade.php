@@ -30,7 +30,7 @@ new class extends Component
     }
 
     /**
-     * How many of Teddy's slips the learner caught in the last week, if he
+     * How many of Moka's slips the learner caught in the last week, if he
      * slipped at all.
      *
      * @return array{caught: int, total: int}|null
@@ -49,7 +49,7 @@ new class extends Component
     }
 
     /**
-     * How Teddy plays the next round, if not the usual way.
+     * How Moka plays the next round, if not the usual way.
      */
     #[Computed]
     public function levelToday(): string
@@ -107,7 +107,7 @@ new class extends Component
 >
     <header class="flex items-center gap-1">
         <a href="{{ route('friends.index') }}" wire:navigate aria-label="Back to Friends" class="-ms-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-surface-sunken dark:text-ink-soft-dark dark:hover:bg-surface-sunken-dark">@svg('heroicon-o-chevron-left', 'h-6 w-6')</a>
-        <h1 class="font-display text-2xl font-extrabold text-ink dark:text-ink-dark">Teddy</h1>
+        <h1 class="font-display text-2xl font-extrabold text-ink dark:text-ink-dark">Moka</h1>
     </header>
 
     <div class="card flex flex-col items-center gap-1 p-5 text-center">
@@ -120,8 +120,8 @@ new class extends Component
         @php
             $weekSlips = $this->weekSlips;
             $levelLine = match ($this->levelToday) {
-                TeddyLevel::EASY => 'Teddy plays gently today',
-                TeddyLevel::HARD => 'Teddy plays sharp today',
+                TeddyLevel::EASY => 'Moka plays gently today',
+                TeddyLevel::HARD => 'Moka plays sharp today',
                 default => null,
             };
         @endphp

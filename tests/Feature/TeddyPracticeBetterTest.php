@@ -18,7 +18,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * What a practice with Teddy keeps along the way, how fairly it judges a
+ * What a practice with Moka keeps along the way, how fairly it judges a
  * spoken word and his level, and what it gives back at the end: his slips,
  * the learner's own mistakes in his grammar turns, and the week's count.
  */
@@ -45,7 +45,7 @@ class TeddyPracticeBetterTest extends TestCase
     }
 
     /**
-     * A grammar card of Teddy's own, on which he slips.
+     * A grammar card of Moka's own, on which he slips.
      */
     private function grammarTurnOfHis(): AiPractice
     {
@@ -224,7 +224,7 @@ class TeddyPracticeBetterTest extends TestCase
         Livewire::test('ai-practice.session', ['practice' => $practice->refresh()])
             ->assertSee('Words 4/6')
             ->assertSee('slips you caught 1/2')
-            ->assertSee('Teddy’s slips you missed')
+            ->assertSee('Moka’s slips you missed')
             ->assertSee('She goes to work.')
             ->assertDontSee('He is tall.');
     }

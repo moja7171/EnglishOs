@@ -3,10 +3,8 @@
 use App\Livewire\Concerns\PreviewsStep;
 use App\Livewire\Concerns\TracksAiUsage;
 use App\Livewire\Concerns\TracksCheckAttempts;
-use App\Livewire\Concerns\TracksVocabularyNotebook;
 use App\Models\Evidence;
 use App\Models\MissionRun;
-use App\Models\VocabularyWord;
 use App\Services\PexelsClient;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -15,8 +13,8 @@ use Livewire\Component;
  * Lesson design 3: one task per screen — the episode's cover and hook,
  * then a podcast-style player with one "listen for" line (text closed),
  * then the true/false cards and the detail question one per screen, then
- * an optional second listen with the synced text open. The phrases join
- * My Words by themselves on Finish.
+ * an optional second listen with the synced text open. Its phrases do not
+ * go to My Words: only Vocabulary Builder and Vocab in Use fill it.
  *
  * Mission structure redesign, Epic C: day 1's Listening is now exactly 2
  * clean sub-steps — first listen + a short true/false check (comprehension
@@ -26,16 +24,15 @@ use Livewire\Component;
  * expression free-writing (6 AI-checked sentences) is gone entirely — that
  * overlapped with what Vocabulary Builder and Writing already do, and
  * buried Listening's own point (comprehension) under a writing exercise.
- * Shadowing moved to Listen Again (daily_listen_2/3/4, see
- * DailyListenStep) — a real, auto-pausing player, not a good fit for the
- * very first exposure to the audio.
+ * Shadowing of this audio is its own step right after this one
+ * (shadowing_1) and again on Day 4 (shadowing_4) — see
+ * Mission::withShadowSteps() and ListeningShadowLines.
  */
 new class extends Component
 {
     use PreviewsStep;
     use TracksAiUsage;
     use TracksCheckAttempts;
-    use TracksVocabularyNotebook;
 
     /** Extra words added to the gap-fill word bank beyond the real answers. */
     private const GAP_FILL_DECOYS = 2;
@@ -263,27 +260,8 @@ new class extends Component
             ]),
         ]);
 
-        // The episode's phrases join My Words by themselves (lesson design 3).
-        $this->initWordsToTrack();
-        $this->addWordsToNotebook();
-
         $this->dispatch('clear-draft', prefix: $this->draftPrefix());
         $this->redirect($this->run->urlAfterSavingAStep(), navigate: true);
-    }
-
-    /**
-     * @return list<array{word: string, meaning: string, example: ?string}>
-     */
-    protected function notebookCandidates(): array
-    {
-        return collect($this->targetPhrases())
-            ->map(fn ($item) => [
-                'word' => $item['phrase'],
-                'meaning' => $item['meaning'] ?? '',
-                'example' => VocabularyWord::exampleFromGap($item),
-            ])
-            ->values()
-            ->all();
     }
 
     /**

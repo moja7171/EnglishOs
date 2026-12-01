@@ -1,7 +1,7 @@
 {{--
-    Ask & Answer with Teddy. On the learner's turn they ask a question from
-    a Persian line and Teddy answers it; on his turn Teddy asks and the
-    learner answers from a Persian line. The sentence is checked on the
+    Ask & Answer with Moka. On the learner's turn they ask a question from
+    its key words or Persian line (see <x-ask-prompt>) and Moka answers it;
+    on his turn Moka asks and the learner answers about their own life. The sentence is checked on the
     spot; after a miss the learner repeats the right one. Needs $practice,
     $card, $current and the page's $audioFile.
 --}}
@@ -20,10 +20,26 @@
     <div wire:key="ask-{{ $practice->position }}" class="animate-review-card-in overflow-hidden rounded-2xl border border-line bg-surface dark:border-line-dark dark:bg-surface-dark">
         <div class="flex items-center gap-2 bg-accent px-5 py-3 text-white dark:bg-accent-dark">
             @svg('heroicon-o-microphone', 'h-5 w-5')
-            <p class="text-sm font-bold">YOUR TURN <span class="font-semibold opacity-90">— {{ $learnerAsks ? 'ask Teddy' : 'answer Teddy' }}</span></p>
+            <p class="text-sm font-bold">YOUR TURN <span class="font-semibold opacity-90">— {{ $learnerAsks ? 'ask Moka' : 'answer Moka' }}</span></p>
         </div>
 
         <div class="space-y-4 p-5 text-center">
+            {{-- Moka reacts: listens while the learner records, thinks while it is checked, claps or droops his ears at the verdict. --}}
+            <div wire:key="ask-moka-{{ $practice->position }}-{{ $step['tries'] }}-{{ $step['status'] ?? 'open' }}">
+                <div wire:loading.remove wire:target="submitAnswer">
+                    @if (in_array($step['status'], ['ok', 'fixed'], true))
+                        <x-moka-talks mood="happy" :line="$practice->learner->mokaLine('Nice one', '!')" fa="آفرین!" :speak="false" size="w-24" />
+                    @elseif ($missed || $step['status'] === 'passed')
+                        <x-moka-talks mood="sad" :line="$missed ? config('moka_voice.lines.almost_again') : config('moka_voice.lines.almost_next')" :fa="$missed ? 'نزدیک بود! دوباره بگو.' : 'نزدیک بود! بریم بعدی.'" :speak="false" :listens="$missed" size="w-24" />
+                    @else
+                        <x-moka mood="idle" listens class="mx-auto h-auto w-20" />
+                    @endif
+                </div>
+                <div wire:loading wire:target="submitAnswer">
+                    <x-moka mood="think" class="mx-auto h-auto w-20" />
+                </div>
+            </div>
+
             @if (! $learnerAsks)
                 <x-teddy-says wire:key="ask-teddy-{{ $practice->position }}" :say="$teddyLine" blur>
                     <p class="text-base font-semibold text-ink dark:text-ink-dark">{{ $teddyLine }}</p>
@@ -42,11 +58,7 @@
                 @endif
                 <button type="button" x-on:click="window.eosVoice?.speak(@js($step['correct']))" class="cursor-pointer text-sm font-bold text-accent-ink dark:text-accent-ink-dark">🔊 Listen</button>
             @elseif (! $finished)
-                <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">{{ $learnerAsks ? 'Ask in English' : 'Answer in English' }}</p>
-                <p dir="rtl" class="font-display text-2xl leading-snug font-extrabold text-ink dark:text-ink-dark">{{ $target['fa'] }}</p>
-                @if (filled($target['fa_extra']))
-                    <p dir="rtl" class="text-sm font-semibold text-ink-faint dark:text-ink-faint-dark">✨ اگر خواستی، بعدش: {{ $target['fa_extra'] }}</p>
-                @endif
+                <x-ask-prompt :level="$target" :question="$learnerAsks" :card="$card" />
             @endif
 
             @if (! $finished)

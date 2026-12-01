@@ -5,13 +5,15 @@ namespace App\Services;
 use App\Models\Mission;
 use App\Models\PairGame;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Story Chain on the Games page: one story per 5 minutes, told together
  * a sentence or two at a time. Each story belongs to a mission both
  * friends reached: its photo, a first line in that mission's grammar
- * (config/story_chain.php) and one of its words per turn. Up to M04 a turn
- * is 40 seconds, then 30.
+ * (config/story_chain.php) and one word per turn from the words written
+ * for that line, so every word fits the story. Up to M04 a turn is 40
+ * seconds, then 30.
  */
 class StoryChainDeck
 {
@@ -63,7 +65,7 @@ class StoryChainDeck
                 'mission' => $missionDays->first()['mission'],
                 'words' => $missionDays->flatMap(fn (array $day) => collect($this->pairPractice->dayContent($day['mission'], $day['day'])['vocabulary'])->pluck('answer'))->unique()->values(),
             ])
-            ->filter(fn (array $entry) => filled(config('story_chain.'.$entry['mission']->code)) && $entry['words']->count() >= 4)
+            ->filter(fn (array $entry) => filled(config('story_chain.'.$entry['mission']->code)))
             ->sortByDesc(fn (array $entry) => $entry['mission']->number())
             ->values();
 
@@ -73,9 +75,10 @@ class StoryChainDeck
         for ($story = 0; $story < $stories && $missions->isNotEmpty(); $story++) {
             $entry = $missions[$story % $missions->count()];
             $mission = $entry['mission'];
-            $lines = collect(config('story_chain.'.$mission->code))->shuffle();
-            $line = $lines->first(fn (string $line) => ! $told->has($line) && ! in_array($line, array_column($cards, 'line'), true)) ?? $lines->first();
-            $words = $entry['words']->shuffle();
+            $openings = collect(config('story_chain.'.$mission->code))->shuffle();
+            $chosen = $openings->first(fn (array $opening) => ! $told->has($opening['line']) && ! in_array($opening['line'], array_column($cards, 'line'), true)) ?? $openings->first();
+            $line = $chosen['line'];
+            $words = $this->wordsFor($chosen['words'], $entry['words']);
 
             for ($turn = 0; $turn < $rules['story_turns']; $turn++) {
                 $cards[] = [
@@ -91,5 +94,22 @@ class StoryChainDeck
         }
 
         return $cards;
+    }
+
+    /**
+     * The line's own words, the ones from days both friends have done
+     * first; the rest of the line's words follow, since a story needs a
+     * word for every turn and each of them fits it.
+     *
+     * @param  list<string>  $lineWords
+     * @param  Collection<int, string>  $dayWords
+     * @return Collection<int, string>
+     */
+    private function wordsFor(array $lineWords, Collection $dayWords): Collection
+    {
+        $known = $dayWords->map(fn (string $word) => mb_strtolower($word))->flip();
+        [$done, $later] = collect($lineWords)->partition(fn (string $word) => $known->has(mb_strtolower($word)));
+
+        return $done->shuffle()->concat($later->shuffle())->values();
     }
 }

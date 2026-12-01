@@ -92,7 +92,7 @@ new class extends Component
     }
 
     /**
-     * A round with Teddy, for when no friend is around: the learner's
+     * A round with Moka, for when no friend is around: the learner's
      * open one, or a new one from the days they finished.
      *
      * @param  list<string>|null  $days
@@ -108,7 +108,7 @@ new class extends Component
     }
 
     /**
-     * Every day the learner finished, to pick from for Teddy.
+     * Every day the learner finished, to pick from for Moka.
      *
      * @return list<array{code: string, days: list<array{key: string, day: int, shared: bool}>}>
      */
@@ -197,7 +197,7 @@ new class extends Component
         <div class="flex items-center gap-3">
             <x-teddy-avatar class="h-11 w-11" />
             <div class="min-w-0 flex-1">
-                <p class="font-semibold text-ink dark:text-ink-dark">Teddy</p>
+                <p class="font-semibold text-ink dark:text-ink-dark">Moka</p>
                 <p class="text-xs text-ink-faint dark:text-ink-faint-dark">Your AI classmate. Your voice is recorded.</p>
             </div>
         </div>
@@ -207,10 +207,10 @@ new class extends Component
         @elseif ($this->myDays === [])
             <p class="rounded-full border border-dashed border-line px-4 py-2.5 text-center text-xs font-semibold text-ink-faint dark:border-line-dark dark:text-ink-faint-dark">Finish a day first</p>
         @else
-            <button type="button" x-on:click="sheet = true" class="block w-full cursor-pointer rounded-2xl border-2 border-accent px-4 py-3 text-base font-extrabold text-accent-ink dark:border-accent-dark dark:text-accent-ink-dark">Practice with Teddy</button>
+            <button type="button" x-on:click="sheet = true" class="block w-full cursor-pointer rounded-2xl border-2 border-accent px-4 py-3 text-base font-extrabold text-accent-ink dark:border-accent-dark dark:text-accent-ink-dark">Practice with Moka</button>
 
-            <x-bottom-sheet show="sheet" label="Practice with Teddy">
-                <x-slot:title>Practice with Teddy</x-slot:title>
+            <x-bottom-sheet show="sheet" label="Practice with Moka">
+                <x-slot:title>Practice with Moka</x-slot:title>
                 @include('components.pair-practice.partials.day-picker', ['autoLine' => 'Your latest days', 'missions' => $this->myDays, 'keyPrefix' => 'ai'])
                 <button type="button" x-bind:disabled="mode === 'choose' && days.length === 0" x-on:click="$wire.startWithAi(mode === 'auto' ? null : days); sheet = false" class="block w-full cursor-pointer rounded-full bg-accent px-4 py-3 text-sm font-semibold text-white disabled:opacity-40 dark:bg-accent-dark">Start</button>
             </x-bottom-sheet>
