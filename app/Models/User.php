@@ -888,6 +888,23 @@ class User extends Authenticatable
         );
     }
 
+    /** The first word of the learner's name, for Moka to greet them with. */
+    public function firstName(): string
+    {
+        return trim(strtok(trim((string) $this->name), ' ') ?: (string) $this->name);
+    }
+
+    /**
+     * Moka's line to the learner, with their first name where his English
+     * voice can say it (a name in Latin letters); otherwise without it.
+     */
+    public function mokaLine(string $start, string $end = ''): string
+    {
+        $name = $this->firstName();
+
+        return preg_match("/^[A-Za-z][A-Za-z'-]*$/", $name) === 1 ? "{$start} {$name}{$end}" : $start.$end;
+    }
+
     public function hasPracticedWithPiToday(): bool
     {
         return $this->piPracticeLogs()->where('practiced_on', today()->toDateString())->exists();

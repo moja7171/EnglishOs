@@ -24,6 +24,22 @@
         </div>
 
         <div class="space-y-4 p-5 text-center">
+            {{-- Moka reacts: listens while the learner records, thinks while it is checked, claps or droops his ears at the verdict. --}}
+            <div wire:key="ask-moka-{{ $practice->position }}-{{ $step['tries'] }}-{{ $step['status'] ?? 'open' }}">
+                <div wire:loading.remove wire:target="submitAnswer">
+                    @if (in_array($step['status'], ['ok', 'fixed'], true))
+                        <x-moka-talks mood="happy" :line="$practice->learner->mokaLine('Nice one', '!')" fa="آفرین!" :speak="false" size="w-24" />
+                    @elseif ($missed || $step['status'] === 'passed')
+                        <x-moka-talks mood="sad" :line="$missed ? 'Almost! Try again.' : 'Almost! Next one.'" :fa="$missed ? 'نزدیک بود! دوباره بگو.' : 'نزدیک بود! بریم بعدی.'" :speak="false" :listens="$missed" size="w-24" />
+                    @else
+                        <x-moka mood="idle" listens class="mx-auto h-auto w-20" />
+                    @endif
+                </div>
+                <div wire:loading wire:target="submitAnswer">
+                    <x-moka mood="think" class="mx-auto h-auto w-20" />
+                </div>
+            </div>
+
             @if (! $learnerAsks)
                 <x-teddy-says wire:key="ask-teddy-{{ $practice->position }}" :say="$teddyLine" blur>
                     <p class="text-base font-semibold text-ink dark:text-ink-dark">{{ $teddyLine }}</p>

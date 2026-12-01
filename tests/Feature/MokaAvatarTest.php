@@ -26,14 +26,22 @@ class MokaAvatarTest extends TestCase
         $this->assertStringContainsString('aria-label="Moka"', $html);
     }
 
-    public function test_every_app_page_has_mokas_hello_with_the_way_to_practise_with_him(): void
+    public function test_every_app_page_has_mokas_hello_greeting_the_learner_by_name(): void
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['name' => 'Sara Ahmadi']));
 
         $this->get(route('games.index'))
             ->assertOk()
             ->assertSee('x-on:moka-hello.window', false)
-            ->assertSee('سلام، من موکام! بیا با هم تمرین کنیم.')
+            ->assertSee("Hi Sara! I'm Moka.")
+            ->assertSee('سلام Sara! من موکام. بیا با هم تمرین کنیم.')
             ->assertSee(route('friends.teddy'), false);
+    }
+
+    public function test_moka_says_a_name_only_when_his_english_voice_can_read_it(): void
+    {
+        $this->assertSame('Nice one Ali!', User::factory()->make(['name' => 'Ali Rezaei'])->mokaLine('Nice one', '!'));
+        $this->assertSame('Nice one!', User::factory()->make(['name' => 'سارا محمدی'])->mokaLine('Nice one', '!'));
+        $this->assertSame('سارا', User::factory()->make(['name' => 'سارا محمدی'])->firstName());
     }
 }
