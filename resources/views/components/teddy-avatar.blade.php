@@ -1,11 +1,10 @@
 {{--
     Moka, the AI classmate: drawn from the real plush toy (cream body
     lying down, floppy brown ears, brown muzzle, round black eyes). The
-    picture is the whole plush; the round clip shows its face and the
-    tips of its paws, so it reads as one of the friends at any size.
+    whole plush, paws and ears included, sits inside the round frame.
 --}}
-<svg {{ $attributes->class(['inline-block shrink-0 overflow-hidden rounded-full']) }} viewBox="20 2 100 100" role="img" aria-label="Moka" xmlns="http://www.w3.org/2000/svg">
-    <rect x="20" y="2" width="100" height="100" fill="#fde2cf" />
+<svg {{ $attributes->class(['inline-block shrink-0 overflow-hidden rounded-full']) }} viewBox="0 -12 140 140" role="img" aria-label="Moka" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="-12" width="140" height="140" fill="#fde2cf" />
     {{-- shadow and the paws lying out to the sides --}}
     <ellipse cx="70" cy="92" rx="56" ry="6" fill="#000" opacity=".08" />
     <ellipse cx="22" cy="78" rx="18" ry="11" fill="#e6dcc8" />
