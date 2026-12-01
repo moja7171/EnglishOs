@@ -625,6 +625,9 @@ new class extends Component
         </header>
     @endif
 
+    {{-- Moka: asleep until something is done today, then the day's question; he dances when the day is done. --}}
+    <livewire:moka.home />
+
     {{-- Today — the one thing this page must answer (see ProgramPlanner). --}}
     @php $daysBelow = $today['kind'] === 'mission_day' ? $this->missionDays !== [] : (bool) $this->nextMissionStrip && $today['kind'] === 'start_next'; @endphp
     <section @class(['rounded-3xl bg-surface p-3.5 dark:bg-surface-dark' => ! $daysBelow, 'space-y-3' => $daysBelow])>
