@@ -2,8 +2,27 @@
     Moka, the AI classmate: drawn from the real plush toy (cream body
     lying down, floppy brown ears, brown muzzle, round black eyes). The
     whole plush, paws and ears included, sits inside the round frame.
+    A tap makes him say hello (<x-moka-hello>, in the app layout);
+    `:hello="false"` where the tap already does something else (Moka's
+    "Play now" tile).
+
+    @param bool $hello tap to see Moka say hi (default true)
 --}}
-<svg {{ $attributes->class(['inline-block shrink-0 overflow-hidden rounded-full']) }} viewBox="0 -12 140 140" role="img" aria-label="Moka" xmlns="http://www.w3.org/2000/svg">
+@props(['hello' => true])
+
+<svg
+    {{ $attributes->class(['inline-block shrink-0 overflow-hidden rounded-full', 'cursor-pointer' => $hello]) }}
+    viewBox="0 -12 140 140"
+    role="img"
+    aria-label="Moka"
+    xmlns="http://www.w3.org/2000/svg"
+    @if ($hello)
+        x-data
+        tabindex="0"
+        x-on:click.prevent.stop="$dispatch('moka-hello')"
+        x-on:keydown.enter.prevent="$dispatch('moka-hello')"
+    @endif
+>
     <rect x="0" y="-12" width="140" height="140" fill="#fde2cf" />
     {{-- shadow and the paws lying out to the sides --}}
     <ellipse cx="70" cy="92" rx="56" ry="6" fill="#000" opacity=".08" />

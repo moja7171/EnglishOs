@@ -201,6 +201,7 @@
     </div>
 
     <x-image-viewer />
+    <x-moka-hello />
 
     @livewireScripts
     <script>
