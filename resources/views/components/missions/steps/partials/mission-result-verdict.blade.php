@@ -1,9 +1,10 @@
-{{-- Mission Result's celebration: ✓ (or ↻ when it needs a look), the
+{{-- Mission Result's celebration: Moka dancing (or ↻ when it needs a look), the
      streak, the AI's one-line reason, and for a mission that isn't
      complete, the step to redo and a fresh result. --}}
 <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
     @if ($status === 'complete')
-        <span class="flex h-24 w-24 items-center justify-center rounded-full bg-success text-white shadow-[0_0_0_10px_var(--color-success-soft)] dark:bg-success-dark">@svg('heroicon-o-check', 'h-12 w-12')</span>
+        {{-- Moka dances and says well done by name. --}}
+        <x-moka-talks mood="dance" :line="$run->learner->mokaLine('You did it', '! Mission done!')" :fa="'آفرین '.$run->learner->firstName().'! مأموریت تموم شد!'" size="w-36" />
         <h2 class="mt-2 font-display text-2xl font-semibold text-ink dark:text-ink-dark">{{ $run->mission->code }} complete!</h2>
     @else
         <span class="flex h-24 w-24 items-center justify-center rounded-full bg-warning-soft text-warning-ink">@svg('heroicon-o-arrow-path', 'h-12 w-12')</span>

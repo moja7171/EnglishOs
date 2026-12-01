@@ -160,6 +160,14 @@
                     @php $lastTurnWords = collect($previousTurn['cards'])->where('result', App\Models\PairGame::RESULT_GOT)->count(); @endphp
                     <p class="animate-badge-pop rounded-full bg-success-soft dark:bg-success-soft-dark px-4 py-1.5 text-sm font-extrabold text-success dark:text-success-dark">+{{ $lastTurnWords }} {{ Str::plural('word', $lastTurnWords) }} last turn</p>
                 @endif
+                @if (! $previousTurn && ($pairGame->turns ?? []) === [])
+                    {{-- The game's first moment: Moka says hi to both friends by name. --}}
+                    @php
+                        $latin = fn (string $name) => preg_match("/^[A-Za-z][A-Za-z'-]*$/", $name) === 1;
+                        $pairNames = [$me->firstName(), $friend->firstName()];
+                    @endphp
+                    <x-moka-talks wire:key="moka-greets-pair" mood="wave" :line="collect($pairNames)->every($latin) ? 'Hi '.$pairNames[0].' and '.$pairNames[1].'! Have fun!' : 'Hi friends! Have fun!'" :fa="'سلام '.$pairNames[0].' و '.$pairNames[1].'! خوش بگذره!'" size="w-24" />
+                @endif
                 <x-user-avatar :user="$explainer" class="h-20 w-20 text-xl" />
                 @if ($pairGame->isAskAnswer())
                     <div>

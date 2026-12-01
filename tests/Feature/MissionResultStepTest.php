@@ -110,7 +110,7 @@ class MissionResultStepTest extends TestCase
             ->set('reflection.still_difficult', 'Past tense.')
             ->call('getResult');
 
-        $component->assertSet('status', 'complete');
+        $component->assertSet('status', 'complete')->assertSee('Mission done!')->assertSeeHtml('data-mood="dance"');
 
         $component->call('finish');
 

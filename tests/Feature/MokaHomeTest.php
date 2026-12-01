@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\DayActivity;
+use App\Models\PairGame;
 use App\Models\User;
 use App\Services\GeminiClient;
 use App\Services\GroqClient;
@@ -49,6 +51,29 @@ class MokaHomeTest extends TestCase
             ->assertSee('Nice, clear answer!');
 
         Livewire::test('moka.home')->call('wake')->assertSee('Nice, clear answer!');
+    }
+
+    public function test_on_a_seven_day_streak_moka_dances_and_says_well_done_by_name(): void
+    {
+        $learner = User::factory()->create(['name' => 'Sara', 'streak_ring_since' => now()->subDays(10)->toDateString()]);
+        foreach (range(0, 6) as $daysAgo) {
+            foreach (['review', 'listening'] as $activity) {
+                DayActivity::create(['learner_id' => $learner->id, 'on_date' => now()->subDays($daysAgo)->toDateString(), 'activity' => $activity]);
+            }
+        }
+        $this->actingAs($learner);
+
+        Livewire::test('moka.home')->assertSee('7 days in a row Sara! Well done!')->assertSeeHtml('data-mood="dance"');
+    }
+
+    public function test_two_friends_starting_a_game_are_greeted_by_moka_by_name(): void
+    {
+        $sara = User::factory()->create(['name' => 'Sara']);
+        $ali = User::factory()->create(['name' => 'Ali']);
+        $game = PairGame::factory()->create(['user_a_id' => $sara->id, 'user_b_id' => $ali->id]);
+        $this->actingAs($sara);
+
+        Livewire::test('games.play', ['pairGame' => $game])->assertSee('Hi Sara and Ali! Have fun!');
     }
 
     public function test_home_shows_moka(): void

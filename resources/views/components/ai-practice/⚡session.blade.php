@@ -887,7 +887,7 @@ new class extends Component
     @if ($practice->isFinished())
         <div class="card space-y-4 p-6 text-center">
             <x-feedback-cue kind="done" />
-            <p class="animate-trophy-pop text-4xl" aria-hidden="true">🎉</p>
+            <x-moka-talks wire:key="moka-bye" mood="wave" :line="$practice->learner->mokaLine('See you tomorrow', '!')" :fa="'تا فردا '.$practice->learner->firstName().'!'" size="w-32" />
             <h1 class="font-display text-2xl font-extrabold text-ink dark:text-ink-dark">Well done!</h1>
             <div>
                 <p class="font-display text-5xl font-extrabold text-accent-ink tabular-nums dark:text-accent-ink-dark">{{ $practice->score }}</p>

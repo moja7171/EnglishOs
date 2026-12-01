@@ -730,6 +730,16 @@ class AiPracticeTest extends TestCase
         $this->assertSame(0, PairGame::count());
     }
 
+    public function test_at_the_end_moka_waves_goodbye_by_name(): void
+    {
+        $learner = User::factory()->create(['name' => 'Ali Rezaei']);
+        $practice = AiPractice::factory()->create(['learner_id' => $learner->id, 'answered' => AiPractice::MIN_COUNTED_ANSWERS]);
+        $practice->finish();
+        $this->actingAs($learner);
+
+        Livewire::test('ai-practice.session', ['practice' => $practice->refresh()])->assertSee('See you tomorrow Ali!');
+    }
+
     public function test_a_practice_ended_too_early_does_not_count(): void
     {
         $practice = AiPractice::factory()->create();
