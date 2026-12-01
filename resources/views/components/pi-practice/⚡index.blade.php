@@ -66,7 +66,7 @@ new class extends Component
     }
 
     /**
-     * The Daily talk with Teddy: Ask & Answer on this day's situations.
+     * The Daily talk with Moka: Ask & Answer on this day's situations.
      */
     public function startGame(): void
     {
@@ -240,7 +240,7 @@ new class extends Component
         <x-slot:actions>
             <x-usage-guide-button on-photo />
         </x-slot:actions>
-        <p class="mt-0.5 text-sm text-white/80">{{ $this->hasGame ? 'With Teddy or a friend' : $this->task['title'] }} · {{ App\Services\PiPractice::MINUTES }} min</p>
+        <p class="mt-0.5 text-sm text-white/80">{{ $this->hasGame ? 'With Moka or a friend' : $this->task['title'] }} · {{ App\Services\PiPractice::MINUTES }} min</p>
         <x-mission-day-pills :mission-code="$missionCode" route-name="pi.practice" :days="$this->missionDays" />
     </x-mission-banner>
 
@@ -266,7 +266,7 @@ new class extends Component
                 <p class="text-xs font-extrabold tracking-wider text-ink-faint uppercase dark:text-ink-faint-dark">Ask &amp; Answer</p>
                 <p class="font-display text-xl font-extrabold text-ink dark:text-ink-dark">{{ $this->isPracticed ? 'Done today ✓' : 'Ask it. Answer it. 6 min.' }}</p>
             </div>
-            <button type="button" wire:click="startGame" wire:loading.attr="disabled" wire:target="startGame" @disabled($this->isAhead) class="block w-full cursor-pointer rounded-2xl bg-accent px-5 py-4 text-base font-extrabold text-white shadow-[0_4px_0_color-mix(in_srgb,var(--color-accent)_60%,black)] disabled:opacity-50 dark:bg-accent-dark">With Teddy</button>
+            <button type="button" wire:click="startGame" wire:loading.attr="disabled" wire:target="startGame" @disabled($this->isAhead) class="block w-full cursor-pointer rounded-2xl bg-accent px-5 py-4 text-base font-extrabold text-white shadow-[0_4px_0_color-mix(in_srgb,var(--color-accent)_60%,black)] disabled:opacity-50 dark:bg-accent-dark">With Moka</button>
             <a href="{{ route('games.setup', ['game' => PairGame::GAME_ASK]) }}" wire:navigate class="block text-center text-sm font-bold text-accent-ink dark:text-accent-ink-dark">With a friend ›</a>
         </div>
         <a href="{{ route('games.index') }}" wire:navigate class="flex items-center justify-between rounded-2xl bg-surface px-4 py-3 text-sm font-extrabold text-ink shadow-sm dark:bg-surface-dark dark:text-ink-dark">

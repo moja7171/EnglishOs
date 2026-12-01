@@ -1,5 +1,5 @@
 {{--
-    Would You Rather with Teddy: the learner picks a side and guesses his,
+    Would You Rather with Moka: the learner picks a side and guesses his,
     he says why, then the learner says why aloud. Needs $practice,
     $card, $current.
 --}}
@@ -21,7 +21,7 @@
                     @endforeach
                 </div>
                 <div class="space-y-2">
-                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">What will Teddy pick?</p>
+                    <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">What will Moka pick?</p>
                     <div class="grid grid-cols-2 gap-2">
                         @foreach (App\Models\PairGame::SIDES as $side)
                             <button type="button" wire:key="guess-{{ $side }}" x-on:click="guess = @js($side)" x-bind:class="guess === @js($side) && 'border-accent bg-accent-soft dark:border-accent-dark dark:bg-accent-soft-dark'" class="min-h-12 cursor-pointer rounded-2xl border-2 border-line px-3 py-2 text-sm font-bold text-ink dark:border-line-dark dark:text-ink-dark">{{ $card[$side] }}</button>
@@ -32,7 +32,7 @@
             </div>
         @else
             <p class="text-sm font-bold text-ink-soft dark:text-ink-soft-dark">You: {{ $card[$current['mine']] }}</p>
-            <x-teddy-says wire:key="ai-reason-{{ $practice->position }}" :say="$current['reason']" :label="'Teddy: '.$card[$current['ai']]">
+            <x-teddy-says wire:key="ai-reason-{{ $practice->position }}" :say="$current['reason']" :label="'Moka: '.$card[$current['ai']]">
                 <p class="text-base font-semibold text-ink dark:text-ink-dark">{{ $current['reason'] }}</p>
             </x-teddy-says>
             <x-feedback-cue wire:key="rather-cue-{{ $practice->position }}" :kind="$current['guess'] === $current['ai'] ? 'right' : 'wrong'" />

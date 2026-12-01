@@ -4,7 +4,7 @@ namespace App\Services;
 
 /**
  * The state of one sentence of an Ask & Answer round (a question or an
- * answer), shared by the game with a friend and the practice with Teddy:
+ * answer), shared by the game with a friend and the practice with Moka:
  * right first time is a point, right after one fix half a point, a second
  * miss passes on, and two sentences nobody could check score nothing.
  *

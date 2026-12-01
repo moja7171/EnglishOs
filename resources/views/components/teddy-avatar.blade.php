@@ -1,9 +1,9 @@
 {{--
-    Teddy, the AI classmate: a cartoon face drawn here, the same for
+    Moka, the AI classmate: a cartoon face drawn here, the same for
     everyone, so he reads as one of the friends. Plain shapes only; the
     round clip keeps it a circle at any size.
 --}}
-<svg {{ $attributes->class(['inline-block shrink-0 overflow-hidden rounded-full']) }} viewBox="0 0 100 100" role="img" aria-label="Teddy" xmlns="http://www.w3.org/2000/svg">
+<svg {{ $attributes->class(['inline-block shrink-0 overflow-hidden rounded-full']) }} viewBox="0 0 100 100" role="img" aria-label="Moka" xmlns="http://www.w3.org/2000/svg">
     <rect width="100" height="100" fill="#fcd34d" />
     {{-- shoulders and shirt --}}
     <path d="M10 100c0-18 14-26 40-26s40 8 40 26z" fill="#f97316" />

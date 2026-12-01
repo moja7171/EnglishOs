@@ -415,7 +415,7 @@ class FriendsIndexTest extends TestCase
         $friend = $this->friendOf($me);
         $this->actingAs($me);
 
-        Livewire::test('friends.index')->assertSeeInOrder(['Teddy', 'Your AI classmate', $friend->name]);
+        Livewire::test('friends.index')->assertSeeInOrder(['Moka', 'Your AI classmate', $friend->name]);
     }
 
     public function test_the_lesson_friend_picker_lists_the_latest_partner_first_with_usernames(): void

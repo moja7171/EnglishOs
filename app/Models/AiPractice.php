@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One practice with Teddy, the AI classmate at the learner's level: a Pair
+ * One practice with Moka, the AI classmate at the learner's level: a Pair
  * Practice round's cards and game, or just one game. Turn about, with no
  * judging: the learner answers a card and he checks it, the next card he
  * answers and the learner listens. It is the learner's own practice: it
@@ -43,19 +43,19 @@ class AiPractice extends Model
     /** @var list<string> */
     public const CARD_STAGES = [self::STAGE_VOCABULARY, self::STAGE_GRAMMAR, self::STAGE_SPEAKING];
 
-    /** The games Teddy can play so far. */
+    /** The games Moka can play so far. */
     public const GAMES = [PairGame::GAME_WHO, PairGame::GAME_RATHER, PairGame::GAME_MINUTE, PairGame::GAME_STORY, PairGame::GAME_TRUTHS, PairGame::GAME_TABOO, PairGame::GAME_ASK];
 
     /** Questions about one secret: fewer than with a friend, each one is an AI call. */
     public const MAX_QUESTIONS = 8;
 
-    /** Two Truths: questions the learner may ask Teddy before picking his lie. */
+    /** Two Truths: questions the learner may ask Moka before picking his lie. */
     public const TRUTHS_QUESTIONS = 2;
 
     /** Taboo: tries at one word, for whichever of the two is guessing. */
     public const TABOO_TRIES = 3;
 
-    /** Yes/no questions Teddy can fall back on in Who am I when the AI keeps repeating itself. */
+    /** Yes/no questions Moka can fall back on in Who am I when the AI keeps repeating itself. */
     public const FALLBACK_QUESTIONS = [
         'Are you alive?', 'Are you big?', 'Can people touch you?', 'Can you find me at home?', 'Do people use you every day?',
         'Do people eat you?', 'Are you expensive?', 'Are you made by people?', 'Can you move?', 'Are you red?',
@@ -72,7 +72,7 @@ class AiPractice extends Model
     /** A single word is only taken for another when it is this close: house is not horse. */
     private const CLOSE_ENOUGH_FOR_A_WORD = 90;
 
-    /** The longest sentence of Teddy's that goes into the learner's notebook when they miss its slip. */
+    /** The longest sentence of Moka's that goes into the learner's notebook when they miss its slip. */
     private const NOTEBOOK_LINE_LIMIT = 160;
 
     /** @var array<string, mixed> */
@@ -178,7 +178,7 @@ class AiPractice extends Model
 
     /**
      * Ask & Answer: the learner asks on even cards and answers on odd ones;
-     * Teddy takes the other part.
+     * Moka takes the other part.
      */
     public function isAskGame(): bool
     {
@@ -217,7 +217,7 @@ class AiPractice extends Model
     }
 
     /**
-     * What Teddy says in the round: his answer to the question the learner
+     * What Moka says in the round: his answer to the question the learner
      * asked (the answer of the question's level), or the question he asks
      * (the question of the level the learner answers at), so what is asked
      * and what is answered always belong together.
@@ -395,7 +395,7 @@ class AiPractice extends Model
     /**
      * Whether the text names the word, with no AI call: said exactly or
      * in another form, or, for what was spoken aloud, close enough for
-     * speech-to-text. What Teddy typed is never "close enough".
+     * speech-to-text. What Moka typed is never "close enough".
      */
     public static function namesWord(string $text, string $word, bool $heardAloud = true): bool
     {
@@ -558,7 +558,7 @@ class AiPractice extends Model
     }
 
     /**
-     * How well Teddy plays in this practice (see App\Services\TeddyLevel).
+     * How well Moka plays in this practice (see App\Services\TeddyLevel).
      */
     public function level(): string
     {
@@ -566,7 +566,7 @@ class AiPractice extends Model
     }
 
     /**
-     * Whether Teddy slips on this turn: planned once when the practice
+     * Whether Moka slips on this turn: planned once when the practice
      * began, so it stays the same when the page is shown again.
      */
     public function teddySlips(): bool
@@ -575,7 +575,7 @@ class AiPractice extends Model
     }
 
     /**
-     * What Teddy says on a card of his own: the deck's answer, or a
+     * What Moka says on a card of his own: the deck's answer, or a
      * believable wrong one on a turn he slips on. A word card gets another
      * card's word, a grammar card the wrong sentence as it stands, and a
      * speaking card the slip the AI wrote for it (kept in `current`).
@@ -599,7 +599,7 @@ class AiPractice extends Model
     }
 
     /**
-     * Whether what Teddy says on this card is wrong.
+     * Whether what Moka says on this card is wrong.
      */
     public function teddyIsWrong(): bool
     {
@@ -617,7 +617,7 @@ class AiPractice extends Model
     }
 
     /**
-     * The learner's verdict on Teddy's turn, once: a point for judging him
+     * The learner's verdict on Moka's turn, once: a point for judging him
      * right, whether he was right or slipped.
      *
      * @param  'right'|'mistake'  $verdict
@@ -662,7 +662,7 @@ class AiPractice extends Model
     }
 
     /**
-     * A slip of Teddy's the learner had the chance to catch, kept for the
+     * A slip of Moka's the learner had the chance to catch, kept for the
      * end of the practice and the week's count. One they missed that is a
      * whole sentence goes into the notebook at once, to be spotted again
      * in Review. Saved with the model, not here.
@@ -682,7 +682,7 @@ class AiPractice extends Model
     }
 
     /**
-     * The slips of Teddy's in this practice, and how many the learner caught.
+     * The slips of Moka's in this practice, and how many the learner caught.
      *
      * @return array{total: int, caught: int}
      */

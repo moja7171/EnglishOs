@@ -1,5 +1,5 @@
 {{--
-    Taboo with Teddy, no clock. On the learner's turn they see the word,
+    Taboo with Moka, no clock. On the learner's turn they see the word,
     explain it aloud without saying it and he guesses. On his turn he gives
     a clue, the learner says their guess, and each wrong one brings the next
     clue. Needs $practice, $card, $current.
@@ -38,7 +38,7 @@
                 <p class="text-sm font-semibold text-ink-faint dark:text-ink-faint-dark">{{ implode(' ', App\Services\TabooDeck::STARTERS) }}</p>
             @endif
             @if ($lastTry)
-                <x-teddy-says wire:key="teddy-guess-{{ count($tries) }}" :say="'Is it '.$lastTry['guess'].'?'" :label="'Teddy’s guess '.count($tries).' of '.App\Models\AiPractice::TABOO_TRIES">
+                <x-teddy-says wire:key="teddy-guess-{{ count($tries) }}" :say="'Is it '.$lastTry['guess'].'?'" :label="'Moka’s guess '.count($tries).' of '.App\Models\AiPractice::TABOO_TRIES">
                     <p class="text-lg font-bold text-ink dark:text-ink-dark">Is it “{{ $lastTry['guess'] }}”?</p>
                 </x-teddy-says>
                 <div class="rounded-xl bg-success-soft p-3 text-start dark:bg-success-soft-dark">
@@ -47,7 +47,7 @@
                 </div>
             @endif
         @elseif ($clues !== null)
-            <x-teddy-says wire:key="teddy-clue-{{ count($cluesShown) }}" :say="$newestClue" label="Teddy’s clues">
+            <x-teddy-says wire:key="teddy-clue-{{ count($cluesShown) }}" :say="$newestClue" label="Moka’s clues">
                 <div class="space-y-1.5">
                     @foreach ($cluesShown as $clue)
                         <p wire:key="clue-{{ $loop->index }}" class="text-base font-semibold text-ink dark:text-ink-dark">{{ $clue }}</p>
@@ -68,8 +68,8 @@
         @if ($over)
             <x-feedback-cue wire:key="taboo-cue-{{ $practice->position }}" :kind="$mine ? ($current['won'] ? 'point' : 'win') : ($current['won'] ? 'win' : 'lose')" />
             <p class="font-display text-xl font-extrabold text-ink dark:text-ink-dark">{{ match (true) {
-                $mine && $current['won'] => 'Teddy got it!',
-                $mine => 'Teddy couldn’t guess it',
+                $mine && $current['won'] => 'Moka got it!',
+                $mine => 'Moka couldn’t guess it',
                 $current['won'] => 'You got it!',
                 default => 'Not this time',
             } }}</p>

@@ -428,7 +428,7 @@ class PiPracticePageTest extends TestCase
         $this->actingAs($learner);
 
         Livewire::test('pi-practice.index')
-            ->assertSee('With Teddy')
+            ->assertSee('With Moka')
             ->assertSee('Free talk with Pi (optional)');
 
         $this->get(route('missions.index'))->assertOk();
@@ -441,7 +441,7 @@ class PiPracticePageTest extends TestCase
 
         Livewire::test('pi-practice.index')
             ->assertSee('Ask & Answer')
-            ->assertSee('With Teddy or a friend')
+            ->assertSee('With Moka or a friend')
             ->assertDontSee('Daily talk');
     }
 
@@ -473,7 +473,7 @@ class PiPracticePageTest extends TestCase
 
         Livewire::test('pi-practice.index')
             ->assertDontSee('More games')
-            ->assertDontSee('With Teddy')
+            ->assertDontSee('With Moka')
             ->assertDontSee('Free talk with Pi (optional)');
     }
 

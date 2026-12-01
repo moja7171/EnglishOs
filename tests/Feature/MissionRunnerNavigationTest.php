@@ -7,6 +7,7 @@ use App\Models\Mission;
 use App\Models\MissionRun;
 use App\Models\User;
 use App\Services\PexelsClient;
+use Database\Seeders\AskAnswerSeeder;
 use Database\Seeders\MissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -484,7 +485,7 @@ class MissionRunnerNavigationTest extends TestCase
     public function test_a_day_with_ask_and_answer_cards_shows_it_instead_of_pi_on_the_mission_page(): void
     {
         $this->seed(MissionSeeder::class);
-        $this->seed(\Database\Seeders\AskAnswerSeeder::class);
+        $this->seed(AskAnswerSeeder::class);
 
         $learner = User::factory()->create();
         $mission = Mission::where('code', 'M01')->firstOrFail();
@@ -493,7 +494,7 @@ class MissionRunnerNavigationTest extends TestCase
 
         Livewire::test('missions.runner', ['mission' => $mission, 'step' => 'overview'])
             ->assertSeeHtml('aria-label="Day 1 Ask &amp; Answer"')
-            ->assertSee('Teddy or a friend')
+            ->assertSee('Moka or a friend')
             ->assertDontSee('with Pi');
     }
 

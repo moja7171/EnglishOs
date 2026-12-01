@@ -186,7 +186,7 @@ new class extends Component
         }
 
         if ($this->piLeft) {
-            return ['key' => 'pi', 'title' => ($this->piPractice['game'] ?? false) ? 'Ask & Answer' : 'Daily talk', 'sub' => ($this->piPractice['game'] ?? false) ? 'With Teddy or a friend · '.PiPractice::MINUTES.' min' : $this->piPractice['title'].' · '.PiPractice::MINUTES.' min', 'icon' => 'heroicon-s-chat-bubble-left-right', 'url' => route('pi.practice')];
+            return ['key' => 'pi', 'title' => ($this->piPractice['game'] ?? false) ? 'Ask & Answer' : 'Daily talk', 'sub' => ($this->piPractice['game'] ?? false) ? 'With Moka or a friend · '.PiPractice::MINUTES.' min' : $this->piPractice['title'].' · '.PiPractice::MINUTES.' min', 'icon' => 'heroicon-s-chat-bubble-left-right', 'url' => route('pi.practice')];
         }
 
         return null;

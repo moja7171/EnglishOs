@@ -3,7 +3,7 @@
     only when the learner explicitly clicks it.
 
     @param string|null $text The question/prompt to speak.
-    @param string|null $voice "teddy" to use Teddy's own voice (Practice with AI).
+    @param string|null $voice "teddy" to use Moka's own voice (Practice with AI).
 --}}
 @props(['text', 'voice' => null])
 

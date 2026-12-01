@@ -561,7 +561,7 @@ new class extends Component
                     $hasAsk = App\Services\PiPractice::hasAskAnswer($mission->code, $number);
                     $parts = [
                         ['key' => 'listening', 'done' => $day['listened'], 'url' => $day['listeningUrl'], 'label' => 'Listening', 'icon' => 'speaker-wave', 'note' => $day['ahead'] ? 'Preview' : 'Pick one'],
-                        ['key' => 'talk', 'done' => $day['talked'], 'url' => $day['talkUrl'], 'label' => $hasAsk ? 'Ask & Answer' : 'Daily talk', 'icon' => 'microphone', 'note' => $day['ahead'] ? 'Preview' : ($hasAsk ? 'Teddy or a friend' : 'with Pi')],
+                        ['key' => 'talk', 'done' => $day['talked'], 'url' => $day['talkUrl'], 'label' => $hasAsk ? 'Ask & Answer' : 'Daily talk', 'icon' => 'microphone', 'note' => $day['ahead'] ? 'Preview' : ($hasAsk ? 'Moka or a friend' : 'with Pi')],
                     ];
                 @endphp
                 <div

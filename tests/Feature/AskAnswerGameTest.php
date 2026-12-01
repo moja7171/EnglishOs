@@ -367,14 +367,14 @@ class AskAnswerGameTest extends TestCase
 
         $practice = app(AiPractices::class)->start($me, PairGame::GAME_ASK);
 
-        // The learner asks the level 3 question, so Teddy gives the level 3 answer, not the level the learner picked for answering.
+        // The learner asks the level 3 question, so Moka gives the level 3 answer, not the level the learner picked for answering.
         $this->assertSame($practice->currentCard()['questions'][3]['en'], $practice->askTarget()['en']);
         $this->assertSame($practice->currentCard()['answers'][3]['en'], $practice->askTeddyLine());
 
         $practice->update(['position' => 1]);
         $practice->refresh();
 
-        // Teddy asks the question of the level the learner answers at.
+        // Moka asks the question of the level the learner answers at.
         $this->assertSame($practice->currentCard()['questions'][1]['en'], $practice->askTeddyLine());
         $this->assertSame($practice->currentCard()['answers'][1]['en'], $practice->askTarget()['en']);
     }

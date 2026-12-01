@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Arr;
 
 /**
- * How well Teddy plays today: easy after the learner has been losing,
+ * How well Moka plays today: easy after the learner has been losing,
  * hard after a run of wins, so that about half the games are theirs. It
  * is worked out once when a practice starts (from the last few finished
  * ones of the same kind) and kept in the practice's deck. It also sets
@@ -35,7 +35,7 @@ class TeddyLevel
     private const STRUGGLING_BELOW = 0.35;
 
     /**
-     * The chance, in percent, that Teddy slips on a turn of his own.
+     * The chance, in percent, that Moka slips on a turn of his own.
      *
      * @var array<string, int>
      */
@@ -67,7 +67,7 @@ class TeddyLevel
     }
 
     /**
-     * Which of Teddy's own turns he slips on, by part of the practice.
+     * Which of Moka's own turns he slips on, by part of the practice.
      * About the level's share of all his turns (a whole number, rounded
      * up or down by chance), spread over the parts one at a time so that
      * no part is skipped while another has two. Within a part a card made
@@ -105,7 +105,7 @@ class TeddyLevel
     }
 
     /**
-     * How many slips a practice with this many of Teddy's turns gets: the
+     * How many slips a practice with this many of Moka's turns gets: the
      * share of them, rounded up with the chance of its fraction, and never
      * none when he has a turn to slip on.
      */
@@ -118,7 +118,7 @@ class TeddyLevel
     }
 
     /**
-     * Teddy's turns he may slip on in each part, as position => weight.
+     * Moka's turns he may slip on in each part, as position => weight.
      *
      * @param  array<string, mixed>  $deck
      * @return array<string, array<int, int>>
@@ -163,7 +163,7 @@ class TeddyLevel
     }
 
     /**
-     * The game cards where Teddy may slip: the cards he holds the secret in
+     * The game cards where Moka may slip: the cards he holds the secret in
      * Who am I (answering yes or no wrongly), his turns in Just a Minute (a
      * mistake in his talk) and the start of a Story Chain (one of his
      * lines).

@@ -90,7 +90,7 @@ class AiPracticeTest extends TestCase
         $this->assertNull(app(AiPractices::class)->start($learner, AiPractice::KIND_PRACTICE));
 
         $this->actingAs($learner);
-        Livewire::test('pair-practice.index')->assertSee('Teddy')->assertSee('Your voice is recorded')->assertSee('Finish a day first');
+        Livewire::test('pair-practice.index')->assertSee('Moka')->assertSee('Your voice is recorded')->assertSee('Finish a day first');
     }
 
     public function test_the_open_practice_is_picked_up_and_a_new_round_ends_with_the_other_game(): void
@@ -249,7 +249,7 @@ class AiPracticeTest extends TestCase
             ->call('answerAi', 'yes')
             ->assertSee('Are you a cat?')
             ->call('aiGotIt')
-            ->assertSee('Teddy got it!');
+            ->assertSee('Moka got it!');
 
         $this->assertSame(1, $practice->refresh()->score);
         $component->call('next')->assertSee('Well done!');
@@ -533,11 +533,11 @@ class AiPracticeTest extends TestCase
         $this->heard('One, I have a brother. Two, I have a horse. Three, I live in Tehran.');
         $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldReceive('chat')->andReturn('{"pick":2,"line":"Number two, a horse in the city?"}', '{"pick":1,"line":"Number one!"}'));
 
-        $this->say($practice->refresh())->assertSee('Teddy found it!')->assertSee('a horse in the city?')->assertSee('Next');
+        $this->say($practice->refresh())->assertSee('Moka found it!')->assertSee('a horse in the city?')->assertSee('Next');
         $this->assertSame(1, $practice->refresh()->score);
 
         $practice->update(['current' => ['lie' => 2]]);
-        $this->say($practice->refresh())->assertSee('You tricked Teddy!');
+        $this->say($practice->refresh())->assertSee('You tricked Moka!');
         $this->assertSame(1, $practice->refresh()->score);
     }
 
@@ -588,7 +588,7 @@ class AiPracticeTest extends TestCase
         $practice->update(['current' => ['statements' => ['a', 'b', 'c'], 'lie' => 2, 'asked' => [['q' => '1', 'a' => '1'], ['q' => '2', 'a' => '2']]]]);
         $this->mock(GroqClient::class, fn ($mock) => $mock->shouldNotReceive('transcribe'));
 
-        $this->say($practice->refresh())->call('pickLie', 3)->assertSee('Teddy tricked you!');
+        $this->say($practice->refresh())->call('pickLie', 3)->assertSee('Moka tricked you!');
 
         $practice->refresh();
         $this->assertSame(0, $practice->score);
@@ -639,7 +639,7 @@ class AiPracticeTest extends TestCase
         $this->heard('You eat it in the morning.');
         $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldReceive('chat')->once()->andReturn('Breakfast.'));
 
-        $this->say($practice)->assertSee('Teddy got it!')->assertSee('Next');
+        $this->say($practice)->assertSee('Moka got it!')->assertSee('Next');
 
         $practice->refresh();
         $this->assertSame(1, $practice->score);
@@ -652,7 +652,7 @@ class AiPracticeTest extends TestCase
         $this->heard('It is my breakfast.');
         $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldNotReceive('chat'));
 
-        $this->say($practice)->assertSee('You said the word!')->assertDontSee('Teddy got it!');
+        $this->say($practice)->assertSee('You said the word!')->assertDontSee('Moka got it!');
 
         $this->assertNull($practice->refresh()->current);
     }
@@ -666,7 +666,7 @@ class AiPracticeTest extends TestCase
             ->withArgs(fn (array $messages) => str_contains($messages[0]['text'], 'lunch'))
             ->andReturn('snack'));
 
-        $this->say($practice->refresh())->assertSee('Teddy couldn’t guess it');
+        $this->say($practice->refresh())->assertSee('Moka couldn’t guess it');
 
         $practice->refresh();
         $this->assertSame(0, $practice->score);
@@ -754,9 +754,16 @@ class AiPracticeTest extends TestCase
         $learner = $this->learnerWithAFinishedDay();
         $this->actingAs($learner);
 
-        Livewire::test('friends.index')->assertSee('Teddy')->assertSeeHtml(route('friends.teddy'));
+        Livewire::test('friends.index')->assertSee('Moka')->assertSeeHtml(route('friends.teddy'));
 
         $this->assertSame(0, $learner->following()->count());
+    }
+
+    public function test_the_old_teddy_link_opens_moka_s_page(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/friends/teddy')->assertRedirect('/friends/moka');
     }
 
     public function test_teddy_s_page_starts_a_round_and_a_game_and_says_so_when_nothing_is_finished(): void
@@ -816,13 +823,13 @@ class AiPracticeTest extends TestCase
         $learner = $this->learnerWithAFinishedDay();
         $this->actingAs($learner);
 
-        Livewire::test('games.setup', ['game' => PairGame::GAME_WHO])->assertSee('Teddy')->call('playWithAi');
+        Livewire::test('games.setup', ['game' => PairGame::GAME_WHO])->assertSee('Moka')->call('playWithAi');
         $this->assertSame(PairGame::GAME_WHO, AiPractice::latest('id')->first()->kind);
 
         foreach (AiPractice::GAMES as $game) {
-            Livewire::test('games.setup', ['game' => $game])->assertSee('With Teddy your voice is recorded');
+            Livewire::test('games.setup', ['game' => $game])->assertSee('With Moka your voice is recorded');
         }
 
-        Livewire::test('games.setup', ['game' => PairGame::GAME_ROLE])->assertDontSee('With Teddy');
+        Livewire::test('games.setup', ['game' => PairGame::GAME_ROLE])->assertDontSee('With Moka');
     }
 }

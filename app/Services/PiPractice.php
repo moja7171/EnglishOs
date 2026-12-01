@@ -31,7 +31,7 @@ class PiPractice
 
     /**
      * Whether Ask & Answer has situations written for this mission day: where it
-     * has, the Daily talk is that game (with Teddy or a friend) and Pi is the
+     * has, the Daily talk is that game (with Moka or a friend) and Pi is the
      * optional free talk.
      */
     public static function hasAskAnswer(string $missionCode, int $dayNumber): bool

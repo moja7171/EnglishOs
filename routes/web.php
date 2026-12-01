@@ -243,10 +243,12 @@ Route::middleware(['auth', 'session.absolute_timeout', 'ai_keys.saved'])->group(
         return view('friends-board');
     })->name('friends.board');
 
-    // Teddy, the AI classmate: not a friend row, just his page in the friends' strip.
-    Route::get('/friends/teddy', function () {
+    // Moka, the AI classmate: not a friend row, just his page in the friends' strip.
+    Route::get('/friends/moka', function () {
         return view('friends-teddy');
     })->name('friends.teddy');
+
+    Route::redirect('/friends/teddy', '/friends/moka');
 
     // A friend's page (or my own): their week, mission days and month,
     // what each day held, and what the two of us played. Mutual friends
@@ -271,7 +273,7 @@ Route::middleware(['auth', 'session.absolute_timeout', 'ai_keys.saved'])->group(
         return view('pair-practice-session', compact('session'));
     })->name('pair-practice.show');
 
-    // Practice with Teddy, the AI classmate, when no friend is around.
+    // Practice with Moka, the AI classmate, when no friend is around.
     Route::get('/practice-ai/{practice}', function (AiPractice $practice) {
         abort_unless($practice->learner_id === auth()->id(), 403);
 

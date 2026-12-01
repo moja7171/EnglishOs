@@ -16,7 +16,7 @@ use RuntimeException;
 use Tests\TestCase;
 
 /**
- * Teddy's slips in the speaking cards, Who am I, Just a Minute and Story
+ * Moka's slips in the speaking cards, Who am I, Just a Minute and Story
  * Chain, and the learner's own words in the games.
  */
 class TeddyMakesMistakesTest extends TestCase
@@ -66,7 +66,7 @@ class TeddyMakesMistakesTest extends TestCase
         Livewire::test('ai-practice.session', ['practice' => $practice])
             ->assertSee('I work in bank.')
             ->call('judgeTeddy', 'mistake')
-            ->assertSee('You caught it! Teddy slipped.')
+            ->assertSee('You caught it! Moka slipped.')
             ->assertSee('I work in a bank.');
 
         $this->assertSame(1, $practice->refresh()->score);
@@ -171,7 +171,7 @@ class TeddyMakesMistakesTest extends TestCase
 
         $clean = $this->gameWithSlips(PairGame::GAME_STORY, [$card, $card], [], 1, ['lines' => $lines, 'ended' => true]);
         Livewire::test('ai-practice.session', ['practice' => $clean])
-            ->assertSee('Did Teddy make a mistake? Tap his line, or say there wasn’t one.')
+            ->assertSee('Did Moka make a mistake? Tap his line, or say there wasn’t one.')
             ->call('pickStorySlip', 1)
             ->assertSee('There was no mistake this time.');
         $this->assertSame(0, $clean->refresh()->score);
@@ -210,10 +210,10 @@ class TeddyMakesMistakesTest extends TestCase
         $this->assertSame('Then he saw a dog.', $lines[1]['fix']);
 
         $practice->update(['current' => [...$practice->current, 'ended' => true]]);
-        $component = Livewire::test('ai-practice.session', ['practice' => $practice->refresh()])->assertSee('Did Teddy make a mistake? Tap his line, or say there wasn’t one.');
+        $component = Livewire::test('ai-practice.session', ['practice' => $practice->refresh()])->assertSee('Did Moka make a mistake? Tap his line, or say there wasn’t one.');
 
         $component->call('pickStorySlip', 0)->assertSet('practice.current.slip_pick', null);
-        $component->call('pickStorySlip', 1)->assertSee('You found Teddy’s slip!')->assertSee('Better: Then he saw a dog.');
+        $component->call('pickStorySlip', 1)->assertSee('You found Moka’s slip!')->assertSee('Better: Then he saw a dog.');
 
         $this->assertSame(1, $practice->refresh()->score);
     }

@@ -584,7 +584,7 @@ window.eosVoice = {
         }
     },
     /**
-     * Teddy's own voice for Practice with AI: the voice above, a little
+     * Moka's own voice for Practice with AI: the voice above, a little
      * slower and lower, after a short pause like a person who has just
      * thought of the answer. options.delay: the pause in ms (default 0);
      * options.onEnd: once he has finished.

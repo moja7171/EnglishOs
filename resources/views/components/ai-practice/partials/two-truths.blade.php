@@ -1,5 +1,5 @@
 {{--
-    Two Truths with Teddy. On the learner's turn they mark their lie, say
+    Two Truths with Moka. On the learner's turn they mark their lie, say
     three things aloud and he guesses. On his turn he says three things,
     the learner may ask two questions, then picks the lie. Needs $practice,
     $card, $current.
@@ -62,7 +62,7 @@
                 <p class="text-base font-bold text-ink dark:text-ink-dark">{{ $current['line'] }}</p>
             </x-teddy-says>
             <x-feedback-cue wire:key="truths-cue-{{ $practice->position }}" :kind="$current['pick'] === $lie ? 'lose' : 'win'" />
-            <p class="font-display text-xl font-extrabold text-ink dark:text-ink-dark">{{ $current['pick'] === $lie ? 'Teddy found it!' : 'You tricked Teddy!' }}</p>
+            <p class="font-display text-xl font-extrabold text-ink dark:text-ink-dark">{{ $current['pick'] === $lie ? 'Moka found it!' : 'You tricked Moka!' }}</p>
             <p class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Your lie: number {{ $lie }}</p>
         @elseif ($statements !== null)
             <div wire:key="teddy-three-{{ $practice->position }}" x-data x-init="window.eosVoice?.teddy(@js(implode(' ', $statements)), { delay: 900 })" class="space-y-2">
@@ -88,7 +88,7 @@
                 <p class="text-xs font-semibold text-ink-faint dark:text-ink-faint-dark">Tap the lie</p>
             @else
                 <x-feedback-cue wire:key="truths-pick-cue-{{ $practice->position }}" :kind="$picked === $lie ? 'win' : 'lose'" />
-                <p class="font-display text-xl font-extrabold text-ink dark:text-ink-dark">{{ $picked === $lie ? 'You found it!' : 'Teddy tricked you!' }}</p>
+                <p class="font-display text-xl font-extrabold text-ink dark:text-ink-dark">{{ $picked === $lie ? 'You found it!' : 'Moka tricked you!' }}</p>
             @endif
 
             @foreach ($asked as $row)
@@ -102,7 +102,7 @@
             @endif
 
             @if ($picked === null && count($asked) < App\Models\AiPractice::TRUTHS_QUESTIONS)
-                <p class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Ask Teddy a question first?</p>
+                <p class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Ask Moka a question first?</p>
                 <div wire:key="truths-recorder-{{ $practice->position }}-{{ count($asked) }}" class="flex flex-col items-center gap-2">
                     <x-voice-recorder big field="audioFile" :file="$audioFile" on-recorded="submitAnswer" file-name="answer.webm" />
                     <p wire:loading wire:target="submitAnswer" class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Listening…</p>

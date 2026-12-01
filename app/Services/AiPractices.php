@@ -8,7 +8,7 @@ use App\Models\PairGame;
 use App\Models\User;
 
 /**
- * Starting a practice with Teddy: the learner's open one is picked up,
+ * Starting a practice with Moka: the learner's open one is picked up,
  * otherwise a new one is drawn from the days they finished.
  */
 class AiPractices
@@ -26,7 +26,7 @@ class AiPractices
     /** Cards of a game that carry one of the learner's own words from My Words. */
     private const OWN_WORD_GAME_CARDS = 2;
 
-    /** Grammar cards of Teddy's turns made from the learner's notebook mistakes, and how long such a sentence may be. */
+    /** Grammar cards of Moka's turns made from the learner's notebook mistakes, and how long such a sentence may be. */
     private const NOTEBOOK_GRAMMAR_CARDS = 2;
 
     private const NOTEBOOK_MIN_WORDS = 3;
@@ -93,7 +93,7 @@ class AiPractices
     }
 
     /**
-     * Some of Teddy's own grammar turns are the learner's own notebook
+     * Some of Moka's own grammar turns are the learner's own notebook
      * mistakes: the line they get wrong is the one he may slip on, and the
      * learner is the one to put it right.
      *

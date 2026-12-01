@@ -32,7 +32,7 @@ new class extends Component
     }
 
     /**
-     * A speaking card Teddy slips on: the AI writes his answer with one
+     * A speaking card Moka slips on: the AI writes his answer with one
      * small mistake, once. With no slip to show, he just says the card's
      * answer.
      */
@@ -180,7 +180,7 @@ new class extends Component
     }
 
     /**
-     * Teddy's turn on a card: the learner's verdict on what he said.
+     * Moka's turn on a card: the learner's verdict on what he said.
      */
     public function judgeTeddy(string $verdict): void
     {
@@ -208,7 +208,7 @@ new class extends Component
     }
 
     /**
-     * Teddy, playing at the level this practice was set to.
+     * Moka, playing at the level this practice was set to.
      */
     private function teddy(): AiPartner
     {
@@ -216,7 +216,7 @@ new class extends Component
     }
 
     /**
-     * What Teddy says, or a plain line when the AI can't answer: her
+     * What Moka says, or a plain line when the AI can't answer: her
      * words are never what holds the learner up.
      *
      * @param  \Closure(AiPartner): string  $saying
@@ -232,8 +232,8 @@ new class extends Component
 
     /**
      * Just a Minute. On the learner's turn: their talk (the target words
-     * are found with no AI call, one point each, and Teddy asks about it),
-     * then their answer. On Teddy's turn: their question about her talk.
+     * are found with no AI call, one point each, and Moka asks about it),
+     * then their answer. On Moka's turn: their question about her talk.
      */
     private function speakInMinute(): void
     {
@@ -266,7 +266,7 @@ new class extends Component
     }
 
     /**
-     * Just a Minute, Teddy's turn: her talk. The word chips count only the
+     * Just a Minute, Moka's turn: her talk. The word chips count only the
      * words she really said.
      */
     public function aiTalks(): void
@@ -302,7 +302,7 @@ new class extends Component
     }
 
     /**
-     * Just a Minute, Teddy's turn: the learner taps the sentence they think
+     * Just a Minute, Moka's turn: the learner taps the sentence they think
      * has the mistake, or -1 for "no mistake", once. They are always asked,
      * so being asked gives nothing away. A point for the right call.
      */
@@ -329,7 +329,7 @@ new class extends Component
     }
 
     /**
-     * Just a Minute, Teddy's turn: a word the learner heard, a point when
+     * Just a Minute, Moka's turn: a word the learner heard, a point when
      * she really said it. A second tap takes it back.
      */
     public function tickWord(string $word): void
@@ -352,7 +352,7 @@ new class extends Component
 
     /**
      * Story Chain, the learner's turn: their line, a point when their word
-     * is in it (no AI call), and Teddy goes on straight away.
+     * is in it (no AI call), and Moka goes on straight away.
      */
     private function tellStory(): void
     {
@@ -369,7 +369,7 @@ new class extends Component
     }
 
     /**
-     * Story Chain, Teddy's turn: her line with the next card's word, on the
+     * Story Chain, Moka's turn: her line with the next card's word, on the
      * last turn the ending. A plain line stands in when the AI can't answer.
      *
      * @param  list<array{who: string, text: string}>  $lines
@@ -405,7 +405,7 @@ new class extends Component
 
     /**
      * Story Chain, once the story is told: the learner taps the line of
-     * Teddy's they think had a slip, or -1 for "no mistake". They are always
+     * Moka's they think had a slip, or -1 for "no mistake". They are always
      * asked, so being asked gives nothing away. A point for the right call.
      */
     public function pickStorySlip(int $lineIndex): void
@@ -447,7 +447,7 @@ new class extends Component
     }
 
     /**
-     * Two Truths. On the learner's turn: their three things, and Teddy's
+     * Two Truths. On the learner's turn: their three things, and Moka's
      * guess of the lie, a point for the two of you when she finds it. On
      * her turn: a question about her three things.
      */
@@ -489,7 +489,7 @@ new class extends Component
     }
 
     /**
-     * Two Truths, Teddy's turn: her three things.
+     * Two Truths, Moka's turn: her three things.
      */
     public function aiTellsThree(): void
     {
@@ -508,7 +508,7 @@ new class extends Component
     }
 
     /**
-     * Two Truths, Teddy's turn: the learner's pick, a point when it's her lie.
+     * Two Truths, Moka's turn: the learner's pick, a point when it's her lie.
      */
     public function pickLie(int $statement): void
     {
@@ -528,7 +528,7 @@ new class extends Component
 
     /**
      * Taboo. On the learner's turn: their explanation (saying the word
-     * only asks for another try) and Teddy's guess. On her turn: their
+     * only asks for another try) and Moka's guess. On her turn: their
      * guess, and a wrong one brings the next clue. Right or not is decided
      * here, with no AI call; a right guess is a point for the two of you.
      */
@@ -586,7 +586,7 @@ new class extends Component
     }
 
     /**
-     * Taboo, Teddy's turn: her clues for the card's word.
+     * Taboo, Moka's turn: her clues for the card's word.
      */
     public function aiGivesClues(): void
     {
@@ -652,7 +652,7 @@ new class extends Component
     }
 
     /**
-     * Teddy slips on this secret: he gives one clear yes or no the wrong
+     * Moka slips on this secret: he gives one clear yes or no the wrong
      * way round, once, and never on the first question or the winning one.
      *
      * @param  list<array<string, mixed>>  $asked
@@ -669,7 +669,7 @@ new class extends Component
     }
 
     /**
-     * Who am I, the learner holding Teddy's secret: "that answer is wrong".
+     * Who am I, the learner holding Moka's secret: "that answer is wrong".
      * A point when he really slipped there.
      */
     public function challengeAnswer(int $index): void
@@ -838,7 +838,7 @@ new class extends Component
     }
 
     /**
-     * Who am I, leaving a secret of Teddy's: a yes or no he gave the wrong
+     * Who am I, leaving a secret of Moka's: a yes or no he gave the wrong
      * way round and the learner did not challenge was a slip they missed.
      */
     private function logMissedFlips(): void
@@ -904,13 +904,13 @@ new class extends Component
                         <span wire:key="tally-{{ $loop->index }}" class="rounded-full bg-surface-sunken px-3 py-1 text-ink dark:bg-surface-sunken-dark dark:text-ink-dark">{{ $line }}</span>
                     @endforeach
                     @if ($slips['total'] > 0)
-                        <span class="rounded-full bg-accent-soft px-3 py-1 text-accent-ink dark:bg-accent-soft-dark dark:text-accent-ink-dark">Teddy’s slips you caught {{ $slips['caught'] }}/{{ $slips['total'] }}</span>
+                        <span class="rounded-full bg-accent-soft px-3 py-1 text-accent-ink dark:bg-accent-soft-dark dark:text-accent-ink-dark">Moka’s slips you caught {{ $slips['caught'] }}/{{ $slips['total'] }}</span>
                     @endif
                 </div>
             @endif
             @if ($missedSlips->isNotEmpty())
                 <div class="space-y-2 rounded-xl bg-warning-soft p-3 text-start">
-                    <p class="text-xs font-bold text-warning-ink">Teddy’s slips you missed</p>
+                    <p class="text-xs font-bold text-warning-ink">Moka’s slips you missed</p>
                     @foreach ($missedSlips as $slip)
                         <p wire:key="missed-{{ $loop->index }}" class="text-sm font-semibold text-ink dark:text-ink-dark"><span class="text-warning-ink line-through">{{ $slip['said'] }}</span> → {{ $slip['fix'] }}</p>
                     @endforeach
@@ -925,7 +925,7 @@ new class extends Component
             <a href="{{ $backHref }}" wire:navigate class="block text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Done</a>
         </div>
     @else
-        {{-- The same top bar as a round with a friend, with no clock: Teddy is never in a hurry. --}}
+        {{-- The same top bar as a round with a friend, with no clock: Moka is never in a hurry. --}}
         <header class="space-y-3">
             <div class="flex items-center gap-1">
                 <button type="button" wire:click="end" wire:confirm="End this practice?" aria-label="End practice" class="-ms-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-surface-sunken dark:text-ink-soft-dark dark:hover:bg-surface-sunken-dark">@svg('heroicon-o-x-mark', 'h-6 w-6')</button>
@@ -943,7 +943,7 @@ new class extends Component
             </div>
             <div class="flex items-center justify-between gap-2 text-[13px] font-extrabold text-ink-soft dark:text-ink-soft-dark">
                 <span>{{ $partLabels[$stage] }}</span>
-                <span class="flex items-center gap-1.5"><x-teddy-avatar class="h-5 w-5" /> With Teddy · {{ $practice->score }}</span>
+                <span class="flex items-center gap-1.5"><x-teddy-avatar class="h-5 w-5" /> With Moka · {{ $practice->score }}</span>
             </div>
         </header>
 

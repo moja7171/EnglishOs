@@ -388,7 +388,7 @@ new class extends Component
     $findBox = 'flex w-full items-center gap-2 rounded-2xl border-2 bg-surface px-3 py-2.5 dark:bg-surface-dark';
 @endphp
 
-{{-- Like a messenger: Practice together, the requests, then Teddy and one
+{{-- Like a messenger: Practice together, the requests, then Moka and one
      row per chat. A friend's photo carries their day's ring and opens
      their story (see x-friends.story). The search box swaps the page for
      Find friends (search, invite link, "They follow you"); Mute, Unfollow, Block and Report live
@@ -525,7 +525,7 @@ new class extends Component
                 </span>
             </button>
             <div class="relative flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-surface-sunken dark:hover:bg-surface-sunken-dark">
-                <a href="{{ route('friends.teddy') }}" wire:navigate aria-label="Teddy, your AI classmate" class="absolute inset-0 rounded-2xl"></a>
+                <a href="{{ route('friends.teddy') }}" wire:navigate aria-label="Moka, your AI classmate" class="absolute inset-0 rounded-2xl"></a>
                 <span class="relative shrink-0">
                     <x-friends.day-ring :slices="3" tone="accent">
                         <x-teddy-avatar class="h-11 w-11" />
@@ -533,7 +533,7 @@ new class extends Component
                     <span class="absolute right-0 bottom-0 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white dark:bg-accent-dark">@svg('heroicon-s-sparkles', 'h-3 w-3')</span>
                 </span>
                 <div class="pointer-events-none min-w-0 flex-1">
-                    <p class="truncate text-sm font-extrabold text-ink dark:text-ink-dark">Teddy</p>
+                    <p class="truncate text-sm font-extrabold text-ink dark:text-ink-dark">Moka</p>
                     <p class="mt-0.5 truncate text-xs text-ink-faint dark:text-ink-faint-dark">Your AI classmate</p>
                 </div>
             </div>

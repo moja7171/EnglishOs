@@ -1,5 +1,5 @@
 {{--
-    Who am I with Teddy. On even turns he holds a secret and the learner asks
+    Who am I with Moka. On even turns he holds a secret and the learner asks
     aloud; on odd turns the learner holds it, he asks and they tap the
     answer. Needs $practice, $card, $current.
 --}}
@@ -50,14 +50,14 @@
                 {{ match (true) {
                     $aiHolds && $current['won'] => 'You got it!',
                     $aiHolds => 'Not this time',
-                    $current['won'] => 'Teddy got it!',
-                    default => 'Teddy couldn’t guess it',
+                    $current['won'] => 'Moka got it!',
+                    default => 'Moka couldn’t guess it',
                 } }}
             </p>
             <p class="text-base font-semibold text-ink-soft dark:text-ink-soft-dark">The secret: {{ $card['word'] }}</p>
             @foreach (collect($asked)->filter(fn ($row) => ! empty($row['flip'])) as $row)
                 <p wire:key="slip-{{ $loop->index }}" class="rounded-xl bg-warning-soft p-3 text-start text-sm font-semibold text-warning-ink">
-                    Teddy slipped on “{{ $row['q'] }}”: he said {{ $row['a'] }}, it’s really {{ $row['real'] }}.
+                    Moka slipped on “{{ $row['q'] }}”: he said {{ $row['a'] }}, it’s really {{ $row['real'] }}.
                     {{ ! empty($row['challenged']) ? '✓ You caught it.' : 'You didn’t spot it.' }}
                 </p>
             @endforeach
@@ -100,6 +100,6 @@
                 <button type="button" wire:key="answer-{{ $answer }}" wire:click="answerAi('{{ $answer }}')" wire:loading.attr="disabled" wire:target="answerAi,aiGotIt" class="min-h-14 cursor-pointer rounded-2xl border border-line bg-surface font-extrabold text-ink capitalize disabled:opacity-50 dark:border-line-dark dark:bg-surface-dark dark:text-ink-dark">{{ $answer }}</button>
             @endforeach
         </div>
-        <button type="button" wire:click="aiGotIt" wire:loading.attr="disabled" wire:target="answerAi,aiGotIt" class="block min-h-14 w-full cursor-pointer rounded-full bg-success font-extrabold text-white disabled:opacity-50 dark:bg-success-dark dark:text-ground-dark">Teddy got it</button>
+        <button type="button" wire:click="aiGotIt" wire:loading.attr="disabled" wire:target="answerAi,aiGotIt" class="block min-h-14 w-full cursor-pointer rounded-full bg-success font-extrabold text-white disabled:opacity-50 dark:bg-success-dark dark:text-ground-dark">Moka got it</button>
     </div>
 @endif

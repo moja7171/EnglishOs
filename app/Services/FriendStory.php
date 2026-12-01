@@ -50,7 +50,7 @@ class FriendStory
         'extra' => 'Extra English',
         'pair' => 'تمرین دونفره',
         'game' => 'بازی',
-        'ai-practice' => 'تمرین با Teddy',
+        'ai-practice' => 'تمرین با Moka',
     ];
 
     /** The week runs Saturday to Friday. */
@@ -167,7 +167,7 @@ class FriendStory
                 'vocab' => ['Vocab in Use', $this->vocabLine($friend)],
                 'extra' => ['Extra English', $this->extraLine($friend)],
                 'pair' => ['تمرین دونفره', $this->pairLine($friend)],
-                'ai-practice' => ['تمرین با Teddy', 'هم‌کلاسی هوشمند'],
+                'ai-practice' => ['تمرین با Moka', 'هم‌کلاسی هوشمند'],
                 'game' => $item['title'] === 'A game'
                     ? ['بازی', 'در صفحهٔ بازی‌ها']
                     : ['بازی با تو', str_replace(' · team ', ' · امتیاز تیمی ', $item['line'])],

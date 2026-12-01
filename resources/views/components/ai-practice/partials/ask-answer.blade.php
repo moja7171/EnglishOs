@@ -1,6 +1,6 @@
 {{--
-    Ask & Answer with Teddy. On the learner's turn they ask a question from
-    a Persian line and Teddy answers it; on his turn Teddy asks and the
+    Ask & Answer with Moka. On the learner's turn they ask a question from
+    a Persian line and Moka answers it; on his turn Moka asks and the
     learner answers from a Persian line. The sentence is checked on the
     spot; after a miss the learner repeats the right one. Needs $practice,
     $card, $current and the page's $audioFile.
@@ -20,7 +20,7 @@
     <div wire:key="ask-{{ $practice->position }}" class="animate-review-card-in overflow-hidden rounded-2xl border border-line bg-surface dark:border-line-dark dark:bg-surface-dark">
         <div class="flex items-center gap-2 bg-accent px-5 py-3 text-white dark:bg-accent-dark">
             @svg('heroicon-o-microphone', 'h-5 w-5')
-            <p class="text-sm font-bold">YOUR TURN <span class="font-semibold opacity-90">— {{ $learnerAsks ? 'ask Teddy' : 'answer Teddy' }}</span></p>
+            <p class="text-sm font-bold">YOUR TURN <span class="font-semibold opacity-90">— {{ $learnerAsks ? 'ask Moka' : 'answer Moka' }}</span></p>
         </div>
 
         <div class="space-y-4 p-5 text-center">

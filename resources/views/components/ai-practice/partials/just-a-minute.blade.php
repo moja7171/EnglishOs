@@ -1,6 +1,6 @@
 {{--
-    Just a Minute with Teddy. On the learner's turn they talk on the topic,
-    the target words they used light up, Teddy asks one question and they
+    Just a Minute with Moka. On the learner's turn they talk on the topic,
+    the target words they used light up, Moka asks one question and they
     answer. On his turn he talks, the learner taps the words they hear and
     asks him one question. Needs $practice, $card, $current.
 --}}
@@ -18,7 +18,7 @@
     @if ($mine)
         <div class="flex items-center gap-2 bg-accent px-5 py-3 text-white dark:bg-accent-dark">
             @svg('heroicon-o-microphone', 'h-5 w-5')
-            <p class="text-sm font-bold">YOUR TURN <span class="font-semibold opacity-90">— {{ $question ? 'answer Teddy' : 'talk for a minute' }}</span></p>
+            <p class="text-sm font-bold">YOUR TURN <span class="font-semibold opacity-90">— {{ $question ? 'answer Moka' : 'talk for a minute' }}</span></p>
         </div>
     @else
         <div class="flex items-center gap-2 bg-surface-sunken px-5 py-3 dark:bg-surface-sunken-dark">
@@ -59,7 +59,7 @@
                 <p class="text-xs font-semibold text-ink-soft dark:text-ink-soft-dark">I heard</p>
                 <p class="text-sm font-semibold text-ink dark:text-ink-dark">{{ $current['heard'] }}</p>
             </div>
-            <x-teddy-says wire:key="teddy-asks-{{ $practice->position }}" :say="$question" label="Teddy asks">
+            <x-teddy-says wire:key="teddy-asks-{{ $practice->position }}" :say="$question" label="Moka asks">
                 <p class="text-base font-bold text-ink dark:text-ink-dark">{{ $question }}</p>
             </x-teddy-says>
         @elseif (! $mine && $talk !== null)
@@ -118,7 +118,7 @@
             @endif
         @elseif ($mine || $talk !== null)
             @if (! $mine)
-                <p class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Ask Teddy one question</p>
+                <p class="text-sm font-semibold text-ink-soft dark:text-ink-soft-dark">Ask Moka one question</p>
             @endif
             <div wire:key="minute-recorder-{{ $practice->position }}-{{ $step }}" class="flex flex-col items-center gap-2">
                 <x-voice-recorder big field="audioFile" :file="$audioFile" on-recorded="submitAnswer" file-name="answer.webm" />
