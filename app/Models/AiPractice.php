@@ -44,7 +44,7 @@ class AiPractice extends Model
     public const CARD_STAGES = [self::STAGE_VOCABULARY, self::STAGE_GRAMMAR, self::STAGE_SPEAKING];
 
     /** The games Moka can play so far. */
-    public const GAMES = [PairGame::GAME_WHO, PairGame::GAME_RATHER, PairGame::GAME_MINUTE, PairGame::GAME_STORY, PairGame::GAME_TRUTHS, PairGame::GAME_TABOO, PairGame::GAME_ASK];
+    public const GAMES = [PairGame::GAME_WHO, PairGame::GAME_STORY, PairGame::GAME_TABOO, PairGame::GAME_ASK];
 
     /** Questions about one secret: fewer than with a friend, each one is an AI call. */
     public const MAX_QUESTIONS = 8;

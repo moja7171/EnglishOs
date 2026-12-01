@@ -7,6 +7,8 @@ use App\Notifications\DirectMessageReceived;
 use App\Notifications\FollowRequestAccepted;
 use App\Notifications\FollowRequestReceived;
 use App\Services\AppShell;
+use App\Services\PiPractice;
+use App\Services\ProgramPlanner;
 use App\Services\StreakRing;
 use App\Services\Usernames;
 use Database\Factories\UserFactory;
@@ -914,6 +916,25 @@ class User extends Authenticatable
         }
 
         return $log;
+    }
+
+    /**
+     * Any practice with a friend (a finished game or a pair round) is the
+     * Daily talk too: it is filed under the day the Daily talk points at
+     * (see PiPractice::targetFor()). Nothing happens once all missions are
+     * done or today is already ticked.
+     */
+    public function recordDailyTalkWithAFriend(): void
+    {
+        if ($this->hasPracticedWithPiToday()) {
+            return;
+        }
+
+        $target = app(PiPractice::class)->targetFor($this, app(ProgramPlanner::class)->plan($this)['today']);
+
+        if ($target !== null) {
+            $this->recordPiPracticeToday($target['missionCode'], $target['dayNumber']);
+        }
     }
 
     /**

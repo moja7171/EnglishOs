@@ -66,14 +66,16 @@ class GameBadgesTest extends TestCase
         foreach (PairGame::PLAYABLE as $index => $game) {
             $this->finishedGame($me, $friend, ['game' => $game, 'finished_at' => now()->subMinutes(30 - $index)]);
         }
+        // A better score at the same game and length: the fifth record.
+        $this->finishedGame($me, $friend, ['game' => PairGame::GAME_ASK, 'score' => 3]);
         // Same game and length, not better: no record.
         $this->finishedGame($me, $friend, ['game' => PairGame::GAME_TABOO, 'score' => 1]);
         PairGame::factory()->create(['user_a_id' => $me->id, 'user_b_id' => $friend->id, 'stage' => PairGame::STAGE_CANCELLED]);
 
         $badges = $this->badgesOf($me);
         $this->assertTrue($badges['all-games']['earned']);
-        // One finished game of each playable game, and one more of Taboo.
-        $this->assertSame(count(PairGame::PLAYABLE) + 1, $badges['games-10']['progress']);
+        // One finished game of each playable game, and one more of Ask & Answer and of Taboo.
+        $this->assertSame(count(PairGame::PLAYABLE) + 2, $badges['games-10']['progress']);
         $this->assertTrue($badges['records-5']['earned']);
         $this->assertFalse($badges['games-10']['earned']);
     }

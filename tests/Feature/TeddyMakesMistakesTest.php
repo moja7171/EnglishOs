@@ -232,7 +232,7 @@ class TeddyMakesMistakesTest extends TestCase
         }
     }
 
-    public function test_my_own_words_go_on_my_cards_in_story_chain_taboo_and_just_a_minute(): void
+    public function test_my_own_words_go_on_my_cards_in_taboo_and_just_a_minute_but_not_in_story_chain(): void
     {
         $practice = AiPractice::factory()->create();
         $learner = $practice->learner;
@@ -242,8 +242,8 @@ class TeddyMakesMistakesTest extends TestCase
         $service = app(AiPractices::class);
 
         $story = $service->withOwnWordsInGame($learner, PairGame::GAME_STORY, array_map(fn (int $i) => ['word' => 'tree'.$i, 'bonus' => [], 'key' => 'k'.$i, 'source' => 'M01'], range(0, 3)));
-        $this->assertSame(['My Words', 'M01', 'My Words', 'M01'], array_column($story, 'source'));
-        $this->assertSame('tree1', $story[1]['word']);
+        // Each story has its own words that fit it, so no outside word goes in.
+        $this->assertSame(['M01', 'M01', 'M01', 'M01'], array_column($story, 'source'));
 
         $taboo = $service->withOwnWordsInGame($learner, PairGame::GAME_TABOO, array_map(fn (int $i) => ['word' => 'tree'.$i, 'bonus' => [], 'key' => 'k'.$i, 'source' => 'M01'], range(0, 3)));
         $this->assertCount(2, array_filter($taboo, fn (array $card) => $card['source'] === 'My Words'));

@@ -296,15 +296,13 @@ class AiPracticeTest extends TestCase
         ];
     }
 
-    public function test_just_a_minute_alone_draws_a_topic_and_its_words_from_the_finished_days(): void
+    public function test_the_games_taken_out_can_no_longer_be_started_with_moka(): void
     {
         $learner = $this->learnerWithAFinishedDay();
 
-        $practice = app(AiPractices::class)->start($learner, PairGame::GAME_MINUTE);
-
-        $this->assertSame(PairGame::GAME_MINUTE, $practice->game());
-        $this->assertNotEmpty($practice->currentCard()['words']);
-        $this->assertContains($practice->currentCard()['word'], config('just_a_minute.M01'));
+        foreach ([PairGame::GAME_MINUTE, PairGame::GAME_TRUTHS, PairGame::GAME_RATHER, PairGame::GAME_ROLE] as $game) {
+            $this->assertNull(app(AiPractices::class)->start($learner, $game), $game);
+        }
     }
 
     public function test_just_a_minute_my_talk_scores_the_words_i_used_and_teddy_asks_about_it(): void
@@ -416,7 +414,7 @@ class AiPracticeTest extends TestCase
         $learner = $this->learnerWithAFinishedDay();
         $this->assertCount(8, app(AiPractices::class)->start($learner, PairGame::GAME_STORY)->cards(AiPractice::STAGE_GAME));
 
-        $lastRound = AiPractice::factory()->create(['learner_id' => $learner->id, 'deck' => ['game' => ['game' => PairGame::GAME_MINUTE, 'cards' => $this->minuteCards()]]]);
+        $lastRound = AiPractice::factory()->create(['learner_id' => $learner->id, 'deck' => ['game' => ['game' => PairGame::GAME_WHO, 'cards' => []]]]);
         $lastRound->finish();
 
         $round = app(AiPractices::class)->start($learner, AiPractice::KIND_PRACTICE);
@@ -505,13 +503,6 @@ class AiPracticeTest extends TestCase
             ['word' => 'Your family', 'hint' => 'My brother is…', 'source' => 'Two Truths'],
             ['word' => 'Your hobbies', 'hint' => 'I like…', 'source' => 'Two Truths'],
         ];
-    }
-
-    public function test_two_truths_alone_has_topics_even_before_a_finished_day(): void
-    {
-        $practice = app(AiPractices::class)->start(User::factory()->create(), PairGame::GAME_TRUTHS);
-
-        $this->assertCount(4, $practice->cards(AiPractice::STAGE_GAME));
     }
 
     public function test_two_truths_i_mark_my_lie_first_and_only_then_can_speak(): void
