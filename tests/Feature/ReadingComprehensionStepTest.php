@@ -532,26 +532,18 @@ class ReadingComprehensionStepTest extends TestCase
             ->assertSeeHtml('title="very tired"');
     }
 
-    /**
-     * Epic F: new words hook into My Words the same way Vocabulary
-     * Builder/Listening already do — offered, never silently enrolled.
-     */
-    public function test_finishing_adds_the_new_words_to_my_words(): void
+    public function test_finishing_leaves_the_new_words_out_of_my_words(): void
     {
         $run = $this->makeRunWithNewWords();
 
         $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldReceive('chat')->once()->andReturn(json_encode(['severity' => 'none', 'hint' => ''])));
 
-        $component = Livewire::test('missions.steps.reading-comprehension', ['run' => $run])
+        Livewire::test('missions.steps.reading-comprehension', ['run' => $run])
             ->set('answers.0', 'She seems tired but hardworking.')
             ->call('save')
             ->assertRedirect(route('missions.show', $run->mission));
 
-        $this->assertDatabaseHas('vocabulary_words', [
-            'learner_id' => $run->learner_id,
-            'word' => 'exhausted',
-            'meaning' => 'very tired',
-        ]);
+        $this->assertDatabaseMissing('vocabulary_words', ['learner_id' => $run->learner_id]);
     }
 
     public function test_read_only_mode_reloads_the_saved_answers_and_hides_the_warm_up(): void

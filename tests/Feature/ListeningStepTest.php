@@ -221,7 +221,7 @@ class ListeningStepTest extends TestCase
         $this->assertSame('grammar_in_context', $run->fresh()->currentStepKey());
     }
 
-    public function test_finishing_adds_every_target_phrase_to_my_words(): void
+    public function test_finishing_leaves_the_target_phrases_out_of_my_words(): void
     {
         $run = $this->makeRun();
 
@@ -230,30 +230,7 @@ class ListeningStepTest extends TestCase
 
         $component->call('save');
 
-        $this->assertSame(2, VocabularyWord::where('learner_id', $run->learner_id)->count());
-
-        $sleepIn = VocabularyWord::where('learner_id', $run->learner_id)->where('word', 'sleep in')->firstOrFail();
-        $this->assertSame($run->id, $sleepIn->source_mission_run_id);
-        $this->assertSame('to stay in bed and sleep later than usual', $sleepIn->meaning);
-        // The gap-fill sentence, put back together, becomes the card's example.
-        $this->assertSame('I like to sleep in at weekends.', $sleepIn->example);
-        // Just practiced it here, so the first review is tomorrow.
-        $this->assertFalse($sleepIn->isDue());
-        $this->assertEqualsWithDelta(now()->addDay()->timestamp, $sleepIn->next_review_at->timestamp, 5);
-    }
-
-    public function test_a_phrase_already_in_my_words_is_left_as_it_is(): void
-    {
-        $run = $this->makeRun();
-        VocabularyWord::create(['learner_id' => $run->learner_id, 'word' => 'sleep in', 'meaning' => 'x', 'next_review_at' => now()]);
-
-        $component = Livewire::test('missions.steps.listening', ['run' => $run]);
-        $this->fillGapsCorrectly($component);
-
-        $component->call('save');
-
-        $this->assertSame(2, VocabularyWord::where('learner_id', $run->learner_id)->count());
-        $this->assertSame('x', VocabularyWord::where('learner_id', $run->learner_id)->where('word', 'sleep in')->value('meaning'));
+        $this->assertSame(0, VocabularyWord::where('learner_id', $run->learner_id)->count());
     }
 
     public function test_read_only_mode_maps_saved_gap_fill_answers_back(): void

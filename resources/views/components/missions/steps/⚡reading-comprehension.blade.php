@@ -5,7 +5,6 @@ use App\Livewire\Concerns\KeepsStepDraft;
 use App\Livewire\Concerns\PreviewsStep;
 use App\Livewire\Concerns\TracksAiUsage;
 use App\Livewire\Concerns\TracksCheckAttempts;
-use App\Livewire\Concerns\TracksVocabularyNotebook;
 use App\Models\Evidence;
 use App\Models\MissionRun;
 use App\Services\PexelsClient;
@@ -20,7 +19,8 @@ use Livewire\WithFileUploads;
  * questions — multiple choice when the mission has `choice_questions` (one
  * tap each, no AI), otherwise each question on its own screen, typed or
  * said and checked from the bottom, the passage a tap away in a sheet. The
- * new words join My Words by themselves.
+ * new words are shown only: My Words is filled by Vocabulary Builder and
+ * Vocab in Use alone.
  */
 new class extends Component
 {
@@ -29,7 +29,6 @@ new class extends Component
     use PreviewsStep;
     use TracksAiUsage;
     use TracksCheckAttempts;
-    use TracksVocabularyNotebook;
     use WithFileUploads;
 
     public MissionRun $run;
@@ -59,13 +58,6 @@ new class extends Component
         $this->answers = array_pad($data['answers'] ?? [], count($this->questions()), '');
     }
 
-    /**
-     * The passage's brand-new words (not the reused Vocabulary Builder
-     * ones) — the "New words" section below the passage, and what
-     * "Add to My Words" offers once this step is done.
-     *
-     * @return list<array{phrase: string, definition: string, pos?: string, example?: string}>
-     */
     protected function draftPhase(): string
     {
         return 'reading_comprehension';
@@ -77,26 +69,16 @@ new class extends Component
         return ['feedback', 'checkAttempts', 'offerReveal'];
     }
 
+    /**
+     * The passage's brand-new words (not the reused Vocabulary Builder
+     * ones): the "New words" section below the passage.
+     *
+     * @return list<array{phrase: string, definition: string, pos?: string, example?: string}>
+     */
     public function newWords(): array
     {
         return collect($this->run->mission->stepContent('reading_comprehension')['highlighted_phrases'] ?? [])
             ->where('type', 'new')
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return list<array{word: string, meaning: string, pos: ?string, example: ?string}>
-     */
-    protected function notebookCandidates(): array
-    {
-        return collect($this->newWords())
-            ->map(fn ($item) => [
-                'word' => $item['phrase'],
-                'meaning' => $item['definition'] ?? '',
-                'pos' => $item['pos'] ?? null,
-                'example' => $item['example'] ?? null,
-            ])
             ->values()
             ->all();
     }
@@ -423,14 +405,10 @@ new class extends Component
     }
 
     /**
-     * The passage's new words join My Words by themselves (lesson design 9),
-     * the draft is cleared and the learner moves on.
+     * The draft is cleared and the learner moves on.
      */
     private function finishStep(): void
     {
-        $this->initWordsToTrack();
-        $this->addWordsToNotebook();
-
         $this->forgetStepDraft();
         $this->dispatch('clear-draft', prefix: $this->draftPrefix());
         $this->redirect($this->run->urlAfterSavingAStep(), navigate: true);
