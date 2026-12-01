@@ -30,7 +30,7 @@
                     @if (in_array($step['status'], ['ok', 'fixed'], true))
                         <x-moka-talks mood="happy" :line="$practice->learner->mokaLine('Nice one', '!')" fa="آفرین!" :speak="false" size="w-24" />
                     @elseif ($missed || $step['status'] === 'passed')
-                        <x-moka-talks mood="sad" :line="$missed ? 'Almost! Try again.' : 'Almost! Next one.'" :fa="$missed ? 'نزدیک بود! دوباره بگو.' : 'نزدیک بود! بریم بعدی.'" :speak="false" :listens="$missed" size="w-24" />
+                        <x-moka-talks mood="sad" :line="$missed ? config('moka_voice.lines.almost_again') : config('moka_voice.lines.almost_next')" :fa="$missed ? 'نزدیک بود! دوباره بگو.' : 'نزدیک بود! بریم بعدی.'" :speak="false" :listens="$missed" size="w-24" />
                     @else
                         <x-moka mood="idle" listens class="mx-auto h-auto w-20" />
                     @endif

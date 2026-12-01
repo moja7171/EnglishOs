@@ -52,7 +52,7 @@
             @php $right = $spotted === -1 ? ! $hadSlip : isset($lines[$spotted]['fix']); @endphp
             <x-feedback-cue wire:key="story-slip-cue" :kind="$right ? 'right' : 'wrong'" />
             @if ($right && $spotted !== -1)
-                <x-moka-talks wire:key="story-shy" mood="shy" line="Oops! You caught me." fa="ای وای! مچم رو گرفتی." :speak="false" size="w-24" />
+                <x-moka-talks wire:key="story-shy" mood="shy" :line="config('moka_voice.lines.caught')" fa="ای وای! مچم رو گرفتی." size="w-24" />
             @endif
             <p class="text-center text-sm font-extrabold {{ $right ? 'text-success dark:text-success-dark' : 'text-warning-ink' }}">
                 @if ($spotted === -1)

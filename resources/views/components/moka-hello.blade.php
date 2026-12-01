@@ -23,7 +23,7 @@
         },
     }"
     x-on:moka-hello.window="open()"
-    data-say="{{ (auth()->user()?->mokaLine('Hi', "! I'm Moka.") ?? "Hi! I'm Moka.").' Let\'s practise together.' }}"
+    data-say="{{ config('moka_voice.lines.hello') }}"
 >
     @php
         $learner = auth()->user();

@@ -4,7 +4,7 @@
 <div class="flex flex-1 flex-col items-center justify-center gap-3 text-center">
     @if ($status === 'complete')
         {{-- Moka dances and says well done by name. --}}
-        <x-moka-talks mood="dance" :line="$run->learner->mokaLine('You did it', '! Mission done!')" :fa="'آفرین '.$run->learner->firstName().'! مأموریت تموم شد!'" size="w-36" />
+        <x-moka-talks mood="dance" :line="$run->learner->mokaLine('You did it', '! Mission done!')" :say="config('moka_voice.lines.mission_done')" :fa="'آفرین '.$run->learner->firstName().'! مأموریت تموم شد!'" size="w-36" />
         <h2 class="mt-2 font-display text-2xl font-semibold text-ink dark:text-ink-dark">{{ $run->mission->code }} complete!</h2>
     @else
         <span class="flex h-24 w-24 items-center justify-center rounded-full bg-warning-soft text-warning-ink">@svg('heroicon-o-arrow-path', 'h-12 w-12')</span>

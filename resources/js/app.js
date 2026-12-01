@@ -558,6 +558,7 @@ window.eosVoice = {
     stop() {
         try {
             window.speechSynthesis?.cancel();
+            this.mokaAudio?.pause();
         } catch (e) {}
     },
     /**
@@ -584,15 +585,52 @@ window.eosVoice = {
         }
     },
     /**
-     * Moka's own voice for Practice with AI: the voice above, a little
-     * slower and lower, after a short pause like a person who has just
-     * thought of the answer. options.delay: the pause in ms (default 0);
-     * options.onEnd: once he has finished.
+     * Moka's own voice. A sentence he has a recording for (see
+     * config/moka_voice.php and scripts/moka-voice.py) plays that file
+     * from the media host: <eos-media-base>/moka/<first 20 hex of the
+     * SHA-1 of the sentence, spaces squeezed>.mp3. Anything else, or any
+     * failure, falls back to the phone's voice above, a little slower and
+     * lower. options.delay: a pause first, like a person who has just
+     * thought of the answer (ms, default 0); options.onEnd: once he has
+     * finished.
      */
+    mokaMissing: new Set(),
+    mokaAudio: null,
+    async mokaFileUrl(text) {
+        const base = document.querySelector('meta[name="eos-media-base"]')?.content;
+        if (!base || !window.crypto?.subtle) {
+            return null;
+        }
+        const squeezed = String(text).replace(/\s+/g, ' ').trim();
+        const digest = await window.crypto.subtle.digest('SHA-1', new TextEncoder().encode(squeezed));
+        const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+        return `${base.replace(/\/$/, '')}/moka/${hex.slice(0, 20)}.mp3`;
+    },
     teddy(text, options = {}) {
-        const say = () => {
+        const fallback = () => {
             const voice = this.teddyVoice();
             this.speak(text, { rate: 0.92, pitch: voice ? 0.95 : 0.85, voice, onEnd: options.onEnd });
+        };
+        const say = async () => {
+            let url = null;
+            try {
+                url = await this.mokaFileUrl(text);
+            } catch (e) {}
+            if (!url || this.mokaMissing.has(url)) {
+                fallback();
+                return;
+            }
+            try {
+                this.stop();
+                this.mokaAudio?.pause();
+                const audio = new Audio(url);
+                this.mokaAudio = audio;
+                audio.onended = () => options.onEnd?.();
+                await audio.play();
+            } catch (e) {
+                this.mokaMissing.add(url);
+                fallback();
+            }
         };
         if (options.delay) {
             setTimeout(say, options.delay);

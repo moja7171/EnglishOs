@@ -37,7 +37,7 @@ new class extends Component
     }
 
     /**
-     * @return array{mood: string, line: string, fa: string, kind: string}
+     * @return array{mood: string, line: string, say: ?string, fa: string, kind: string}
      */
     #[Computed]
     public function state(): array
@@ -52,21 +52,25 @@ new class extends Component
             $ring['keptToday'] && $ring['current'] > 0 && $ring['current'] % self::STREAK_STEP === 0 => [
                 'mood' => 'dance', 'kind' => 'streak',
                 'line' => $learner->mokaLine($ring['current'].' days in a row', '! Well done!'),
+                'say' => config('moka_voice.lines.streak'),
                 'fa' => $ring['current'].' روز پشت هم، '.$name.'! آفرین!',
             ],
             $dayDone => [
                 'mood' => 'dance', 'kind' => 'done',
                 'line' => $learner->mokaLine('Day done', '! Great job!'),
+                'say' => config('moka_voice.lines.day_done'),
                 'fa' => 'روز تموم شد '.$name.'! عالی بود!',
             ],
             $ring['todaySlices'] === 0 && ! $this->awake => [
                 'mood' => 'sleep', 'kind' => 'asleep',
                 'line' => 'Zzz…',
+                'say' => null,
                 'fa' => 'موکا خوابه. بیدارش کن!',
             ],
             default => [
                 'mood' => 'wave', 'kind' => 'awake',
                 'line' => $learner->mokaLine('Hi', '! Ready to practise?'),
+                'say' => config('moka_voice.lines.ready'),
                 'fa' => 'سلام '.$name.'! آماده‌ای تمرین کنیم؟',
             ],
         };
@@ -88,7 +92,7 @@ new class extends Component
 
         $item = $items->isEmpty() ? null : $items[crc32(today()->toDateString()) % $items->count()];
 
-        return $item?->questions[1]['en'] ?? 'What did you do today?';
+        return $item?->questions[1]['en'] ?? config('moka_voice.lines.daily_fallback');
     }
 
     public function wake(): void
@@ -126,7 +130,7 @@ new class extends Component
             </span>
         </button>
     @else
-        <x-moka-talks wire:key="moka-home-{{ $state['kind'] }}" :mood="$state['mood']" :line="$state['line']" :fa="$state['fa']" :speak="$awake" size="w-28" />
+        <x-moka-talks wire:key="moka-home-{{ $state['kind'] }}" :mood="$state['mood']" :line="$state['line']" :say="$state['say']" :fa="$state['fa']" :speak="$awake" size="w-28" />
 
         @if (in_array($state['kind'], ['awake'], true))
             <div class="mt-4 space-y-3 rounded-2xl bg-surface-sunken p-3.5 text-center dark:bg-surface-sunken-dark">

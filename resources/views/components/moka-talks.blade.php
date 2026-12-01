@@ -3,19 +3,22 @@
     voice (window.eosVoice.teddy) when it appears, and an optional Persian
     line under it. Used for his greetings, reactions and goodbyes.
 
-    @param string $line what he says (English, plain text)
+    @param string $line what the bubble shows (English, plain text)
+    @param string|null $say what he says aloud, when it differs from the
+        bubble (a fixed line of config/moka_voice.php, which has a
+        recording, instead of one with the learner's name)
     @param string|null $fa the Persian line under it
     @param string $mood see <x-moka>
     @param bool $speak say it aloud when it appears (default true)
     @param bool $listens follow the page's recorder (see <x-moka>)
     @param string $size Tailwind width of the drawing
 --}}
-@props(['line', 'fa' => null, 'mood' => 'idle', 'speak' => true, 'listens' => false, 'size' => 'w-28'])
+@props(['line', 'say' => null, 'fa' => null, 'mood' => 'idle', 'speak' => true, 'listens' => false, 'size' => 'w-28'])
 
 <div
     @if ($speak)
         x-data
-        x-init="setTimeout(() => window.eosVoice?.teddy(@js($line)), 250)"
+        x-init="setTimeout(() => window.eosVoice?.teddy(@js($say ?? $line)), 250)"
     @endif
     {{ $attributes->class(['flex flex-col items-center gap-2 text-center']) }}
 >

@@ -38,6 +38,23 @@ class MokaAvatarTest extends TestCase
             ->assertSee(route('friends.teddy'), false);
     }
 
+    public function test_pages_tell_mokas_voice_where_his_recordings_are(): void
+    {
+        config(['media.base_url' => 'https://dl.example.test/englishos']);
+        $this->actingAs(User::factory()->create());
+
+        $this->get(route('games.index'))->assertSee('<meta name="eos-media-base" content="https://dl.example.test/englishos">', false);
+    }
+
+    public function test_every_fixed_line_moka_says_has_a_recording_name_the_voice_can_find(): void
+    {
+        foreach (config('moka_voice.lines') as $line) {
+            $this->assertSame(trim(preg_replace('/\s+/', ' ', $line)), $line, 'A line is stored the way it is hashed.');
+        }
+
+        $this->assertSame('en-GB-MaisieNeural', config('moka_voice.voice'));
+    }
+
     public function test_moka_says_a_name_only_when_his_english_voice_can_read_it(): void
     {
         $this->assertSame('Nice one Ali!', User::factory()->make(['name' => 'Ali Rezaei'])->mokaLine('Nice one', '!'));

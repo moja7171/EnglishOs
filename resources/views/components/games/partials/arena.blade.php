@@ -166,7 +166,7 @@
                         $latin = fn (string $name) => preg_match("/^[A-Za-z][A-Za-z'-]*$/", $name) === 1;
                         $pairNames = [$me->firstName(), $friend->firstName()];
                     @endphp
-                    <x-moka-talks wire:key="moka-greets-pair" mood="wave" :line="collect($pairNames)->every($latin) ? 'Hi '.$pairNames[0].' and '.$pairNames[1].'! Have fun!' : 'Hi friends! Have fun!'" :fa="'سلام '.$pairNames[0].' و '.$pairNames[1].'! خوش بگذره!'" size="w-24" />
+                    <x-moka-talks wire:key="moka-greets-pair" mood="wave" :line="collect($pairNames)->every($latin) ? 'Hi '.$pairNames[0].' and '.$pairNames[1].'! Have fun!' : 'Hi friends! Have fun!'" :say="config('moka_voice.lines.friends')" :fa="'سلام '.$pairNames[0].' و '.$pairNames[1].'! خوش بگذره!'" size="w-24" />
                 @endif
                 <x-user-avatar :user="$explainer" class="h-20 w-20 text-xl" />
                 @if ($pairGame->isAskAnswer())

@@ -76,7 +76,7 @@
                 </div>
             @else
                 @if ($current['teddy_wrong'] && $current['right_call'])
-                    <x-moka-talks wire:key="shy-{{ $stage }}-{{ $practice->position }}" mood="shy" line="Oops! You caught me." fa="ای وای! مچم رو گرفتی." :speak="false" size="w-24" />
+                    <x-moka-talks wire:key="shy-{{ $stage }}-{{ $practice->position }}" mood="shy" :line="config('moka_voice.lines.caught')" fa="ای وای! مچم رو گرفتی." size="w-24" />
                 @endif
                 <div wire:key="judged-{{ $stage }}-{{ $practice->position }}" @class(['rounded-xl p-3 text-start', 'bg-success-soft dark:bg-success-soft-dark' => $current['right_call'], 'bg-warning-soft' => ! $current['right_call']])>
                     <x-feedback-cue :kind="$current['right_call'] ? 'right' : 'wrong'" />
@@ -101,7 +101,7 @@
             @php $wentWell = $current['correct'] !== false; @endphp
             @if ($current['correct'] !== null)
                 <x-feedback-cue wire:key="cue-{{ $stage }}-{{ $practice->position }}" :kind="$wentWell ? 'right' : 'wrong'" />
-                <x-moka-talks wire:key="react-{{ $stage }}-{{ $practice->position }}" :mood="$wentWell ? 'happy' : 'sad'" :line="$wentWell ? $practice->learner->mokaLine('Nice one', '!') : 'Almost! Try again.'" :fa="$wentWell ? 'آفرین!' : 'نزدیک بود!'" :speak="false" size="w-20" />
+                <x-moka-talks wire:key="react-{{ $stage }}-{{ $practice->position }}" :mood="$wentWell ? 'happy' : 'sad'" :line="$wentWell ? $practice->learner->mokaLine('Nice one', '!') : config('moka_voice.lines.almost_again')" :say="$wentWell ? config('moka_voice.lines.nice') : config('moka_voice.lines.almost_again')" :fa="$wentWell ? 'آفرین!' : 'نزدیک بود!'" size="w-20" />
             @endif
             <div @class(['rounded-xl p-3', 'bg-success-soft dark:bg-success-soft-dark' => $wentWell, 'bg-warning-soft' => ! $wentWell])>
                 <p @class(['text-xs font-semibold', 'text-ink-soft dark:text-ink-soft-dark' => $wentWell, 'text-warning-ink' => ! $wentWell])>I heard</p>

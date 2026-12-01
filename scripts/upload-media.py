@@ -30,6 +30,12 @@ def plan(code: str):
             for f in sorted(folder.rglob("*.mp3")):
                 yield f, f"{REMOTE_BASE}/vocab/{f.name}"
         return
+    if code == "moka":
+        # Moka's recorded voice: document/moka/<hash>.mp3 -> moka/<hash>.mp3
+        # (made by scripts/moka-voice.py).
+        for f in sorted((DOCUMENT / "moka").glob("*.mp3")):
+            yield f, f"{REMOTE_BASE}/moka/{f.name}"
+        return
     if code == "extra":
         # The Extra English course videos: document/extra/*.mp4 -> extra/<same name>
         # (the .srt captions stay on the app).
