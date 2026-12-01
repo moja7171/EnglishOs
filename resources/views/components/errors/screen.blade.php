@@ -18,7 +18,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · English OS</title>
+    <title>{{ $title }} · Moka</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     @if ($autoRefresh)
         <meta http-equiv="refresh" content="30">
@@ -36,7 +36,7 @@
 </head>
 <body class="flex min-h-dvh flex-col bg-ground text-ink antialiased dark:bg-ground-dark dark:text-ink-dark">
     <div class="px-5 pt-5">
-        <a href="/" aria-label="English OS home"><x-logo icon-class="h-8 w-8" :with-text="false" /></a>
+        <a href="/" aria-label="Moka home"><x-logo icon-class="h-8 w-8" :with-text="false" /></a>
     </div>
     <main class="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-3 px-6 pb-16 text-center">
         <span class="inline-flex h-20 w-20 items-center justify-center rounded-3xl bg-accent-soft text-accent-ink dark:bg-accent-soft-dark dark:text-accent-ink-dark">

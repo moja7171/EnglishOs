@@ -30,7 +30,8 @@
     @if ($mediaBase = config('media.base_url'))
         <meta name="eos-media-base" content="{{ $mediaBase }}">
     @endif
-    <title>{{ config('app.name', 'English OS') }}</title>
+    <title>Moka</title>
+    <meta name="description" content="Learn English with Moka.">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -43,7 +44,7 @@
     <meta name="theme-color" content="#211d3f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="English OS">
+    <meta name="apple-mobile-web-app-title" content="Moka">
     {{-- The browser offers installing once per page load, and wire:navigate
          never reloads the page, so the offer is kept on window: the banner
          of every later page picks it up (see the install prompt below). --}}
@@ -123,7 +124,7 @@
          and the theme switch. A mission step hides it (see app.css), so
          the step's own ✕ / progress header opens the screen like a lesson. --}}
     <div data-app-topbar class="mx-auto flex w-full max-w-2xl shrink-0 items-center justify-between gap-2 px-3 pt-4 text-xs text-ink-faint sm:px-6 dark:text-ink-faint-dark">
-        <a href="{{ route('home') }}" wire:navigate aria-label="English OS home" class="inline-flex w-fit min-w-0 transition-opacity hover:opacity-80">
+        <a href="{{ route('home') }}" wire:navigate aria-label="Moka home" class="inline-flex w-fit min-w-0 transition-opacity hover:opacity-80">
             <x-logo icon-class="h-8 w-8" :with-text="! auth()->check()" text-class="text-sm sm:text-base" />
         </a>
 
@@ -196,7 +197,7 @@
     >
         <x-logo icon-class="h-8 w-8" :with-text="false" />
         <div class="flex-1">
-            <p class="font-semibold text-ink dark:text-ink-dark">Install English OS</p>
+            <p class="font-semibold text-ink dark:text-ink-dark">Install Moka</p>
             <p class="text-ink-faint dark:text-ink-faint-dark">Turn on your VPN, then add it to your home screen.</p>
         </div>
         <button type="button" x-on:click="dismiss()" class="px-2 py-1.5 font-semibold text-ink-faint transition-colors hover:text-ink dark:text-ink-faint-dark dark:hover:text-ink-dark">Not now</button>

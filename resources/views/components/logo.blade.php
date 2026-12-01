@@ -1,43 +1,35 @@
 {{--
-    The app's brand mark — a rising sun over a horizon, echoing the "A Day,
-    Well Spent" design direction (EOS-009 §8) and the --color-dawn/
-    --color-accent tokens already used for the mission hero's glow. Colors
-    are deliberately fixed (not theme- or mood-driven), same as
-    --color-hero/-hero-2 — a stable brand identity, not something that
-    shifts per mission or between light/dark.
+    The app's brand mark: Moka, the plush bear the app is named after
+    (the same drawing as <x-teddy-avatar>, the whole of him on his peach
+    square, as on the home-screen icon). Colors are fixed, a stable brand
+    identity, not something that shifts per mission or between light/dark.
 
     @param string $iconClass Tailwind sizing classes for the mark, e.g. "h-8 w-8".
-    @param bool $withText Whether to show the "English OS" wordmark next to the mark.
+    @param bool $withText Whether to show the "Moka" wordmark next to the mark.
     @param string $textClass Tailwind classes for the wordmark text.
 --}}
 @props(['iconClass' => 'h-8 w-8', 'withText' => true, 'textClass' => 'text-lg'])
 
 <span class="inline-flex items-center gap-2">
-    <svg viewBox="0 0 64 64" class="{{ $iconClass }} shrink-0" aria-hidden="true">
-        <defs>
-            <linearGradient id="eos-logo-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#322d5c" />
-                <stop offset="1" stop-color="#211d3f" />
-            </linearGradient>
-            <linearGradient id="eos-logo-sun" x1="32" y1="23" x2="32" y2="40" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#ffb17a" />
-                <stop offset="1" stop-color="#ff6b4a" />
-            </linearGradient>
-            <clipPath id="eos-logo-sun-clip">
-                <path d="M16 40 A16 16 0 0 1 48 40 Z" />
-            </clipPath>
-        </defs>
-
-        <rect width="64" height="64" rx="16" fill="url(#eos-logo-bg)" />
-
-        <g clip-path="url(#eos-logo-sun-clip)">
-            <rect x="12" y="23" width="40" height="17" fill="url(#eos-logo-sun)" />
-            <rect x="12" y="31" width="40" height="2" fill="#322d5c" opacity="0.5" />
-            <rect x="12" y="35.5" width="40" height="2" fill="#322d5c" opacity="0.5" />
-        </g>
+    <svg viewBox="-5 -17 150 150" class="{{ $iconClass }} shrink-0 overflow-hidden rounded-xl" aria-hidden="true">
+        <rect x="-5" y="-17" width="150" height="150" fill="#fde2cf" />
+        <ellipse cx="70" cy="92" rx="56" ry="6" fill="#000" opacity=".08" />
+        <ellipse cx="22" cy="78" rx="18" ry="11" fill="#e6dcc8" />
+        <ellipse cx="118" cy="78" rx="18" ry="11" fill="#e6dcc8" />
+        <ellipse cx="70" cy="62" rx="46" ry="30" fill="#efe6d4" />
+        <path d="M33 34c-7-9 1-21 12-17 6 2 8 8 6 14z" fill="#b5895c" />
+        <path d="M107 34c7-9-1-21-12-17-6 2-8 8-6 14z" fill="#b5895c" />
+        <ellipse cx="70" cy="56" rx="34" ry="27" fill="#f3ead9" />
+        <ellipse cx="70" cy="66" rx="14" ry="11" fill="#b5895c" />
+        <circle cx="56" cy="54" r="5.2" fill="#1b1410" />
+        <circle cx="84" cy="54" r="5.2" fill="#1b1410" />
+        <circle cx="54.5" cy="52.3" r="1.6" fill="#fff" />
+        <circle cx="82.5" cy="52.3" r="1.6" fill="#fff" />
+        <path d="M64.5 63c0-3 11-3 11 0 0 3.5-3.5 5.5-5.5 5.5s-5.5-2-5.5-5.5z" fill="#1b1410" />
+        <path d="M70 68.5v3.5" stroke="#1b1410" stroke-width="1.3" stroke-linecap="round" />
     </svg>
 
     @if ($withText)
-        <span class="whitespace-nowrap font-display font-bold text-ink dark:text-ink-dark {{ $textClass }}">English <span class="text-accent-ink dark:text-accent-ink-dark">OS</span></span>
+        <span class="whitespace-nowrap font-display font-bold text-ink dark:text-ink-dark {{ $textClass }}">Moka</span>
     @endif
 </span>

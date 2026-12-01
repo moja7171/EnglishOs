@@ -73,7 +73,7 @@ trait DeliversWebPush
         $data = $notifiable->notifications()->find($notification->id)->data ?? $this->toArray($notifiable);
 
         $message = (new WebPushMessage)
-            ->title(config('app.name', 'English OS'))
+            ->title('Moka')
             ->body($data['title'])
             ->icon('/icon-192.png')
             ->badge('/badge-96.png')
