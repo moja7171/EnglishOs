@@ -25,14 +25,6 @@ new class extends Component
     public int $day = 1;
 
     /**
-     * Picks the prompt's random angles (see PiPrompts::dayTask()), so the
-     * prompt stays the same while the page is open and changes on the
-     * next visit.
-     */
-    #[Locked]
-    public int $promptSeed = 0;
-
-    /**
      * No arguments = the day the learner is pointed at (see PiPractice:
      * the day they just finished, or their current day). Any other day
      * opens too; one ahead of their program position is a preview (see
@@ -46,7 +38,6 @@ new class extends Component
 
         $this->missionCode = $target['missionCode'];
         $this->day = $target['dayNumber'];
-        $this->promptSeed = random_int(1, PHP_INT_MAX);
     }
 
     /**
@@ -142,12 +133,12 @@ new class extends Component
     }
 
     /**
-     * @return array{title: string, goal: string, plan: list<string>, prompt: string}
+     * @return array{title: string, goal: string, words: list<string>, mistakes: list<array{wrong: string, right: string}>, grammar: ?string, plan: list<string>, prompt: string}
      */
     #[Computed]
     public function task(): array
     {
-        return app(PiPrompts::class)->dayTask(auth()->user(), $this->missionCode, $this->day, $this->promptSeed);
+        return app(PiPrompts::class)->weakPointsTask(auth()->user());
     }
 
     #[Computed]
@@ -200,13 +191,13 @@ new class extends Component
         $viewing = $picks->indexOf($this->missionCode, $this->day);
         $targetIndex = $picks->indexOf($this->target['missionCode'], $this->target['dayNumber']);
 
-        return collect(PiPrompts::DAYS)
-            ->map(function (array $day, int $number) use ($picks, $viewing, $targetIndex) {
+        return collect([1, 2, 3, 4])
+            ->map(function (int $number) use ($picks, $viewing, $targetIndex) {
                 $index = $picks->indexOf($this->missionCode, $number);
 
                 return [
                     'number' => $number,
-                    'title' => $day['title'],
+                    'title' => 'Day '.$number,
                     'state' => match (true) {
                         $index > $this->currentIndex => 'future',
                         $index === $targetIndex => 'today',
@@ -256,7 +247,6 @@ new class extends Component
 
     @php
         $copiedKey = 'eos-pi-copied:'.$missionCode.':'.$day;
-        $openPi = 'if (/Android/i.test(navigator.userAgent)) { window.location.href = '.App\Services\PiPrompts::piAndroidIntentJs().' }';
     @endphp
 
     @if ($this->hasGame)
@@ -274,70 +264,20 @@ new class extends Component
             @svg('heroicon-o-chevron-right', 'h-5 w-5 text-ink-faint dark:text-ink-faint-dark')
         </a>
         <details class="group">
-            <summary class="cursor-pointer text-center text-sm font-bold text-ink-soft dark:text-ink-soft-dark">Free talk with Pi (optional)</summary>
+            <summary class="cursor-pointer text-center text-sm font-bold text-ink-soft dark:text-ink-soft-dark">Your weak points with Pi (optional)</summary>
             <div class="mt-4">
     @endif
 
-    {{-- One card: copy the prompt and talk in Pi, then "I did it" ticks the
-         day. The page remembers the copy tap, so coming back from Pi finds
-         the tick button even after a reload. --}}
-    <div
-        x-data="{
-            copied: false,
-            fullPrompt: false,
-            showPrompt: false,
-            init() {
-                try { this.copied = localStorage.getItem({{ Illuminate\Support\Js::from($copiedKey) }}) === '1' } catch (e) {}
-            },
-            copyAndOpen() {
-                navigator.clipboard?.writeText($refs.prompt.value);
-                this.copied = true;
-                try { localStorage.setItem({{ Illuminate\Support\Js::from($copiedKey) }}, '1') } catch (e) {}
-                {{ $openPi }}
-            },
-        }"
-        class="space-y-4"
-    >
-        <textarea x-ref="prompt" readonly hidden aria-hidden="true">{{ $this->task['prompt'] }}</textarea>
-
-        <section class="card flex flex-col items-center gap-3 p-5 text-center" aria-label="Talk with Pi">
-            <span class="inline-flex h-16 w-16 items-center justify-center rounded-3xl bg-linear-to-br from-[#1fa98a] to-[#0e5c4b] text-xl font-extrabold text-white" aria-hidden="true">Pi</span>
-            <h2 class="text-lg font-extrabold text-ink dark:text-ink-dark">Talk with Pi · {{ App\Services\PiPractice::MINUTES }} min</h2>
-            <p class="text-sm text-ink-soft dark:text-ink-soft-dark">A free chat, like two friends. Pi fixes your sentences and ends after about 10 minutes.</p>
-            @unless ($this->isAhead)
-                <button type="button" x-on:click="copyAndOpen()" class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3.5 text-base font-extrabold text-white shadow-sm transition-colors hover:opacity-90 dark:bg-accent-dark">
-                    @svg('heroicon-s-microphone', 'h-5 w-5') Copy &amp; open Pi
-                </button>
-                @if ($this->isPracticed)
-                    <p class="text-sm font-extrabold text-success dark:text-success-dark">✓ Done for this day</p>
-                @else
-                    <button type="button" x-show="copied" x-cloak wire:click="markPracticed" wire:loading.attr="disabled" wire:target="markPracticed" class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-success px-5 py-3 text-base font-extrabold text-success disabled:opacity-60 dark:border-success-dark dark:text-success-dark">
-                        @svg('heroicon-s-check', 'h-5 w-5') I did it
-                    </button>
-                @endif
-            @endunless
-            <button type="button" x-on:click="showPrompt = true" class="cursor-pointer text-sm font-extrabold text-ink-faint hover:text-ink dark:text-ink-faint-dark dark:hover:text-ink-dark">See prompt</button>
-        </section>
-
-        {{-- What Pi will do: the day's plan, the full prompt one tap further. --}}
-        <x-bottom-sheet show="showPrompt" label="What Pi will do">
-            <x-slot:title>What Pi will do</x-slot:title>
-            <p class="text-sm text-ink-soft dark:text-ink-soft-dark">{{ $this->task['goal'] }}</p>
-            <ol class="space-y-2">
-                @foreach ($this->task['plan'] as $planStep)
-                    <li class="flex items-start gap-2.5 rounded-xl bg-surface-sunken px-3 py-2 text-sm font-semibold text-ink dark:bg-surface-sunken-dark dark:text-ink-dark">
-                        <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-line text-[10px] font-extrabold dark:border-line-dark">{{ $loop->iteration }}</span>
-                        {{ $planStep }}
-                    </li>
-                @endforeach
-            </ol>
-            <button type="button" x-on:click="fullPrompt = ! fullPrompt" class="w-fit cursor-pointer rounded-full border border-line px-3 py-1 text-xs font-bold text-ink-soft dark:border-line-dark dark:text-ink-soft-dark" x-text="fullPrompt ? 'Hide full prompt' : 'Show full prompt'">Show full prompt</button>
-            <p x-show="fullPrompt" x-cloak class="max-h-60 overflow-y-auto rounded-xl bg-surface-sunken p-3 text-xs whitespace-pre-line text-ink-soft dark:bg-surface-sunken-dark dark:text-ink-soft-dark">{{ $this->task['prompt'] }}</p>
-            @unless ($this->isAhead)
-                <button type="button" x-on:click="showPrompt = false; copyAndOpen()" class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3.5 text-base font-extrabold text-white dark:bg-accent-dark">Copy &amp; open Pi</button>
-            @endunless
-        </x-bottom-sheet>
-    </div>
+    {{-- Talk with Pi about the learner's weak points; "I did it" ticks the day once the prompt was copied. --}}
+    <x-pi-weak-points :task="$this->task" :copied-key="$copiedKey" :disabled="$this->isAhead">
+        @if ($this->isPracticed)
+            <p class="text-sm font-extrabold text-success dark:text-success-dark">✓ Done for this day</p>
+        @else
+            <button type="button" x-show="copied" x-cloak wire:click="markPracticed" wire:loading.attr="disabled" wire:target="markPracticed" class="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-success px-5 py-3 text-base font-extrabold text-success disabled:opacity-60 dark:border-success-dark dark:text-success-dark">
+                @svg('heroicon-s-check', 'h-5 w-5') I did it
+            </button>
+        @endif
+    </x-pi-weak-points>
     @if ($this->hasGame)
             </div>
         </details>

@@ -90,18 +90,18 @@ class PiPracticePageTest extends TestCase
         $this->get(route('pi.practice'))->assertRedirect(route('welcome'));
     }
 
-    public function test_a_new_learner_sees_the_about_you_chat_for_day_1(): void
+    public function test_a_new_learner_sees_the_weak_points_chat_for_day_1(): void
     {
         $this->actingAs(User::factory()->create());
 
         $this->get(route('pi.practice'))
             ->assertSee('Daily talk')
             ->assertSee('M01 · My Daily Life · Day 1')
-            ->assertSee('About You · 10 min')
-            ->assertSee('Talk with Pi')
+            ->assertSee('Your weak points · 10 min')
+            ->assertSee('Your weak points · with Pi')
             ->assertSee('I did it')
             ->assertSee('What Pi will do')
-            ->assertSee('like two friends');
+            ->assertSee('practise my weak points');
     }
 
     public function test_the_full_guide_links_to_both_voice_apps_in_a_new_tab(): void
@@ -125,13 +125,13 @@ class PiPracticePageTest extends TestCase
             ->assertDontSee('S.browser_fallback_url=https%3A%2F%2Fpi.ai');
     }
 
-    public function test_each_day_of_the_mission_has_its_own_practice(): void
+    public function test_every_day_of_the_mission_opens_the_same_weak_points_chat(): void
     {
         $this->actingAs($this->finishedLearner());
 
-        $this->get(route('pi.practice', ['M01', 2]))->assertSee('A Little Story');
-        $this->get(route('pi.practice', ['M01', 3]))->assertSee('Your Opinion');
-        $this->get(route('pi.practice', ['M01', 4]))->assertSee('Your Experiences');
+        foreach ([2, 3, 4] as $day) {
+            $this->get(route('pi.practice', ['M01', $day]))->assertSee('M01 · My Daily Life · Day '.$day)->assertSee('Your weak points · with Pi');
+        }
     }
 
     public function test_a_day_finished_earlier_today_stays_the_target_until_the_learner_practices(): void
@@ -168,8 +168,7 @@ class PiPracticePageTest extends TestCase
         $this->actingAs($learner);
 
         $this->get(route('pi.practice'))
-            ->assertSee('M01 · My Daily Life · Day 4')
-            ->assertSee('Your Experiences');
+            ->assertSee('M01 · My Daily Life · Day 4');
     }
 
     public function test_a_learner_can_reopen_an_earlier_day_and_is_offered_the_way_back_to_today(): void
@@ -221,7 +220,7 @@ class PiPracticePageTest extends TestCase
         $this->actingAs($learner);
 
         $this->get(route('pi.practice', ['M01', 1]))
-            ->assertSee('About You')
+            ->assertSee('M01 · My Daily Life · Day 1')
             ->assertDontSeeHtml(' Practiced</span>');
     }
 
@@ -233,7 +232,7 @@ class PiPracticePageTest extends TestCase
 
         $this->get(route('pi.practice', ['M01', 1]))
             ->assertSeeHtml(' Practiced</span>')
-            ->assertSeeInOrder(['title="About You"', '<span class="sr-only">, done</span>', 'Day 2 · today'], false);
+            ->assertSeeInOrder(['title="Day 1"', '<span class="sr-only">, done</span>', 'Day 2 · today'], false);
     }
 
     public function test_the_day_switcher_marks_reached_and_not_yet_reached_days(): void
@@ -429,7 +428,7 @@ class PiPracticePageTest extends TestCase
 
         Livewire::test('pi-practice.index')
             ->assertSee('With Moka')
-            ->assertSee('Free talk with Pi (optional)');
+            ->assertSee('Your weak points with Pi (optional)');
 
         $this->get(route('missions.index'))->assertOk();
     }

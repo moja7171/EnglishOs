@@ -87,7 +87,7 @@ new class extends Component
 
         return $target + [
             'game' => PiPractice::hasAskAnswer($target['missionCode'], $target['dayNumber']),
-            'title' => PiPrompts::DAYS[$target['dayNumber']]['title'],
+            'title' => PiPrompts::TITLE,
             // The day's Daily talk also counts when it was done on an
             // earlier calendar day — the card ticks it, so no minutes left.
             'practicedToday' => $learner->hasPracticedWithPiToday()
