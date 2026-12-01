@@ -1,7 +1,7 @@
 {{--
     Shared markup for every Listen Again step (⚡daily-listen-2/3/4.blade.php)
-    — identical UI, only the phase key (and its own small shadow-line
-    pool) differs per file. Reuses Day 1's real Listening content for the
+    and the Shadowing steps (⚡shadowing-1/4.blade.php) — identical UI, only
+    the phase key, its label and its own shadow lines differ per file. Reuses Day 1's real Listening content for the
     audio; shadowing lines and their real pause timestamps are this day's
     own (see DailyListenStep::shadowLines()/shadowTimestamps()).
 
@@ -19,16 +19,17 @@
     $shadowLines = $this->shadowLines();
     $shadowTimestamps = $this->shadowTimestamps();
     $lineCount = count($shadowLines);
-    // Screens: 0 start · 1 the whole episode (listen first) · 2… one line each.
-    $wholeTalkScreen = 1;
-    $firstLineScreen = 2;
-    $screenCount = $lineCount + 2;
+    // Screens: 0 start · 1 the whole episode (listen first) · 2… one line
+    // each. Without the listen first, the lines start at 1.
+    $wholeTalkScreen = $this->listensFirst() ? 1 : null;
+    $firstLineScreen = $this->listensFirst() ? 2 : 1;
+    $screenCount = $lineCount + $firstLineScreen;
     $listenParams = $preview ? null : ['mission_code' => $run->mission->code, 'source' => \App\Models\AudioListen::SOURCE_LISTENING, 'day_number' => $this->dayNumber(), 'manual_report' => true];
 @endphp
 
 @if ($readOnly)
     <div class="flex flex-col gap-4 pt-2">
-        <x-step-intro kind="Listen Again" :title="$this->hook()" :image="$this->heroImageUrl" />
+        <x-step-intro :kind="$this->stepKind()" :title="$this->hook()" :image="$this->heroImageUrl" />
         @foreach ($shadowLines as $index => $line)
             <div class="flex flex-col gap-2 rounded-2xl bg-surface p-4 dark:bg-surface-dark">
                 <p class="text-sm font-semibold text-ink dark:text-ink-dark">“<x-stress-marked-line :text="$line" />”</p>
@@ -55,7 +56,7 @@
             audio.play();
         },
     }"
-    x-effect="$dispatch('step-progress', { share: (screen + 0.5) / {{ $screenCount }} }); if (screen !== {{ $wholeTalkScreen }}) $el.querySelector('[data-whole-talk] audio')?.pause()"
+    x-effect="$dispatch('step-progress', { share: (screen + 0.5) / {{ $screenCount }} }); if (screen !== {{ $wholeTalkScreen ?? -1 }}) $el.querySelector('[data-whole-talk] audio')?.pause()"
     x-back-close.step="{ open: screen > 0, close: () => screen-- }"
 >
     {{-- Plays one line at a time out of the episode for "Hear it". --}}
@@ -64,13 +65,14 @@
     </audio>
 
     <x-lesson-screen when="screen === 0">
-        <x-step-intro kind="Listen Again" :minutes="$run->mission->stepDuration($this->phaseKey())" :title="$this->hook()" :image="$this->heroImageUrl" />
+        <x-step-intro :kind="$this->stepKind()" :minutes="$run->mission->stepDuration($this->phaseKey())" :title="$this->hook()" :image="$this->heroImageUrl" />
 
         <x-slot:actions>
-            <x-continue-button on-click="screen = {{ $wholeTalkScreen }}" wire-target="save">Start</x-continue-button>
+            <x-continue-button on-click="screen = {{ $wholeTalkScreen ?? $firstLineScreen }}" wire-target="save">Start</x-continue-button>
         </x-slot:actions>
     </x-lesson-screen>
 
+    @if ($wholeTalkScreen !== null)
     <x-lesson-screen when="screen === {{ $wholeTalkScreen }}">
         <span class="inline-flex w-fit rounded-full bg-accent-soft px-3 py-1 text-xs font-extrabold tracking-wide text-accent-ink uppercase dark:bg-accent-soft-dark dark:text-accent-ink-dark">Listen first</span>
         <div data-whole-talk>
@@ -87,6 +89,7 @@
             <x-continue-button on-click="screen = {{ $firstLineScreen }}" wire-target="save" />
         </x-slot:actions>
     </x-lesson-screen>
+    @endif
     @foreach ($shadowLines as $index => $line)
         <x-shadow-line-screen
             when="screen === {{ $index + $firstLineScreen }}"

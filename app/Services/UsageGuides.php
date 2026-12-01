@@ -36,7 +36,7 @@ class UsageGuides
     {
         return match (true) {
             str_starts_with($stepKey, 'vocabulary_builder_') => 'vocabulary_builder',
-            str_starts_with($stepKey, 'daily_listen_') => 'daily_listen',
+            str_starts_with($stepKey, 'daily_listen_'), str_starts_with($stepKey, 'shadowing_') => 'daily_listen',
             default => $stepKey,
         };
     }

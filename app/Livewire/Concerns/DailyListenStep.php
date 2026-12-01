@@ -149,6 +149,18 @@ trait DailyListenStep
         return $this->run->mission->stepContent('listening');
     }
 
+    /** The small label over the step's first screen. */
+    public function stepKind(): string
+    {
+        return 'Listen Again';
+    }
+
+    /** Whether the whole talk plays once before the lines. */
+    public function listensFirst(): bool
+    {
+        return true;
+    }
+
     public function hook(): ?string
     {
         return $this->run->mission->stepContent($this->phaseKey())['hook'] ?? null;
@@ -174,9 +186,9 @@ trait DailyListenStep
     }
 
     /**
-     * Which of the mission's four days this Listen Again is (2, 3 or 4),
-     * read off the step key ("daily_listen_2") — what a listen of the
-     * shared episode is filed under.
+     * Which of the mission's four days this step is on, read off the step
+     * key ("daily_listen_2", "shadowing_4") — what a listen of the shared
+     * episode is filed under.
      */
     public function dayNumber(): int
     {

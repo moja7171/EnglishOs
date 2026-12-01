@@ -24,9 +24,9 @@ use Livewire\Component;
  * expression free-writing (6 AI-checked sentences) is gone entirely — that
  * overlapped with what Vocabulary Builder and Writing already do, and
  * buried Listening's own point (comprehension) under a writing exercise.
- * Shadowing moved to Listen Again (daily_listen_2/3/4, see
- * DailyListenStep) — a real, auto-pausing player, not a good fit for the
- * very first exposure to the audio.
+ * Shadowing of this audio is its own step right after this one
+ * (shadowing_1) and again on Day 4 (shadowing_4) — see
+ * Mission::withShadowSteps() and ListeningShadowLines.
  */
 new class extends Component
 {

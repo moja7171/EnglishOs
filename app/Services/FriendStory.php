@@ -28,6 +28,7 @@ class FriendStory
         'vocabulary_builder' => 'واژه‌های جدید',
         'listening' => 'گوش دادن',
         'daily_listen' => 'دوباره گوش دادن',
+        'shadowing' => 'شدوینگ',
         'grammar_in_context' => 'گرامر',
         'story_sequence' => 'داستان تصویری',
         'video_shadowing' => 'ویدیو و تکرار',

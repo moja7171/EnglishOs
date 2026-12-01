@@ -43,7 +43,7 @@ return [
         ],
     ],
     'daily_listen' => [
-        'title' => 'Listen Again',
+        'title' => 'Shadowing',
         'lines' => [
             'اول خوب گوش بده، بعد ضبط کن.',
             'بلند و با همون ریتم و لحن بگو، نه آروم.',
