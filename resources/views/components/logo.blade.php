@@ -1,7 +1,7 @@
 {{--
     The app's brand mark: Moka, the plush bear the app is named after
-    (the same drawing as <x-teddy-avatar>, the whole of him on his peach
-    square, as on the home-screen icon). Colors are fixed, a stable brand
+    (the same drawing as <x-teddy-avatar>, the whole of him on his dark
+    purple square, as on the home-screen icon). Colors are fixed, a stable brand
     identity, not something that shifts per mission or between light/dark.
 
     @param string $iconClass Tailwind sizing classes for the mark, e.g. "h-8 w-8".
@@ -12,8 +12,14 @@
 
 <span class="inline-flex items-center gap-2">
     <svg viewBox="-5 -17 150 150" class="{{ $iconClass }} shrink-0 overflow-hidden rounded-xl" aria-hidden="true">
-        <rect x="-5" y="-17" width="150" height="150" fill="#fde2cf" />
-        <ellipse cx="70" cy="92" rx="56" ry="6" fill="#000" opacity=".08" />
+        <defs>
+            <linearGradient id="moka-logo-bg" x1="-5" y1="-17" x2="145" y2="133" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#322d5c" />
+                <stop offset="1" stop-color="#211d3f" />
+            </linearGradient>
+        </defs>
+        <rect x="-5" y="-17" width="150" height="150" fill="url(#moka-logo-bg)" />
+        <ellipse cx="70" cy="92" rx="56" ry="6" fill="#000" opacity=".25" />
         <ellipse cx="22" cy="78" rx="18" ry="11" fill="#e6dcc8" />
         <ellipse cx="118" cy="78" rx="18" ry="11" fill="#e6dcc8" />
         <ellipse cx="70" cy="62" rx="46" ry="30" fill="#efe6d4" />

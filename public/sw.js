@@ -7,7 +7,7 @@
 // implement an offline-first cache strategy. It only caches the small set
 // of static, rarely-changing assets below, and otherwise passes every
 // request straight to the network — never serves a stale cached page.
-const CACHE_NAME = 'englishos-shell-v4';
+const CACHE_NAME = 'englishos-shell-v5';
 const SHELL_ASSETS = [
     '/favicon.svg',
     '/favicon.ico',
