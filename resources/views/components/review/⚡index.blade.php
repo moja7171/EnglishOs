@@ -774,7 +774,8 @@ new class extends Component
                     <button type="button" wire:click="loadMore" wire:loading.attr="disabled" class="cursor-pointer rounded-2xl border-2 border-line px-5 py-2.5 text-sm font-extrabold text-ink-soft hover:bg-surface-sunken dark:border-line-dark dark:text-ink-soft-dark dark:hover:bg-surface-sunken-dark">@svg('heroicon-o-plus', 'mr-1 inline h-4 w-4') {{ match ($track) { 'words' => User::DAILY_WORD_LIMIT.' more words', 'vocab' => User::DAILY_VOCAB_LIMIT.' more words', default => User::DAILY_TALK_LIMIT.' more' } }}</button>
                 @endif
             </div>
-            <a href="{{ route('home') }}" wire:navigate class="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] w-full rounded-2xl bg-accent py-3.5 text-center text-base font-bold text-white shadow-[0_4px_0_color-mix(in_srgb,var(--color-accent)_60%,black)] dark:bg-accent-dark">Done</a>
+            {{-- Back to the Review paths while one still has work; Home once all are finished. --}}
+            <a href="{{ auth()->user()->dailyReviewCount() > 0 ? route('review.index') : route('home') }}" wire:navigate data-testid="review-done" class="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] w-full rounded-2xl bg-accent py-3.5 text-center text-base font-bold text-white shadow-[0_4px_0_color-mix(in_srgb,var(--color-accent)_60%,black)] dark:bg-accent-dark">Done</a>
         @else
             <div class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
                 @svg('heroicon-o-check-badge', 'h-10 w-10 text-success dark:text-success-dark')

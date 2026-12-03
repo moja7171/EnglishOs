@@ -202,7 +202,7 @@ new class extends Component
             @endif
         </div>
         <div class="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] flex flex-col gap-2">
-            <a href="{{ route('home') }}" wire:navigate class="w-full rounded-2xl bg-accent py-3.5 text-center text-base font-bold text-white shadow-[0_4px_0_color-mix(in_srgb,var(--color-accent)_60%,black)] dark:bg-accent-dark">Done</a>
+            <a href="{{ auth()->user()->dailyReviewCount() > 0 ? route('review.index') : route('home') }}" wire:navigate data-testid="review-done" class="w-full rounded-2xl bg-accent py-3.5 text-center text-base font-bold text-white shadow-[0_4px_0_color-mix(in_srgb,var(--color-accent)_60%,black)] dark:bg-accent-dark">Done</a>
             <a href="{{ route('notebook.index', ['tab' => 'grammar']) }}" wire:navigate class="w-full rounded-2xl border-2 border-line py-3 text-center text-sm font-extrabold text-ink-soft dark:border-line-dark dark:text-ink-soft-dark">Grammar in Notebook</a>
         </div>
     @else
