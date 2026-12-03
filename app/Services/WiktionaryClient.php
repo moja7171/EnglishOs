@@ -40,12 +40,14 @@ class WiktionaryClient
      * Asks Wiktionary about $word on the given request (a plain one, or one
      * made by Http::pool() so WordLookup can ask the translation service at
      * the same time) and returns what that sends back, to be read by parse().
+     * $patient waits longer, for when the learner already has something to
+     * read: a slow connection through the relay then still gets its answer.
      */
-    public function fetch(PendingRequest $request, string $word): mixed
+    public function fetch(PendingRequest $request, string $word, bool $patient = false): mixed
     {
         $url = self::BASE_URL.rawurlencode($word);
 
-        return $this->withOutboundProxy($request->withUserAgent(self::USER_AGENT)->connectTimeout(2)->timeout(4), $url)
+        return $this->withOutboundProxy($request->withUserAgent(self::USER_AGENT)->connectTimeout($patient ? 5 : 2)->timeout($patient ? 9 : 4), $url)
             ->get($this->outboundUrl($url));
     }
 

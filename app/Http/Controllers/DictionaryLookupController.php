@@ -17,6 +17,10 @@ use Illuminate\Support\Str;
  * sheet offers as a ready suggestion. A plain JSON endpoint rather than a
  * Livewire action, so a lookup never re-renders the mission step the
  * learner is reading.
+ *
+ * With `quick` the sheet gets what can be shown at once (see
+ * WordLookup::preview()) and, when that answer is 'pending', asks again
+ * without it for the English meanings.
  */
 class DictionaryLookupController extends Controller
 {
@@ -29,7 +33,8 @@ class DictionaryLookupController extends Controller
         }
 
         $sentence = Str::limit(trim((string) $request->query('sentence', '')), 300, '') ?: null;
-        $entry = $lookup->lookup($word, $sentence);
+        $entry = ($request->boolean('quick') ? $lookup->preview($word) : null)
+            ?? $lookup->lookup($word, $sentence);
 
         if ($entry === null) {
             return response()->json(['message' => 'The dictionary could not be reached.'], 503);

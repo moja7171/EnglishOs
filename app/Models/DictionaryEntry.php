@@ -21,6 +21,9 @@ class DictionaryEntry extends Model
 {
     use HasFactory;
 
+    /** Set on a WordLookup::preview() answer: its English meanings are still to be asked for. */
+    public bool $englishPending = false;
+
     protected function casts(): array
     {
         return [

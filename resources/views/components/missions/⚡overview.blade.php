@@ -625,7 +625,7 @@ new class extends Component
         </header>
     @endif
 
-    {{-- Moka: asleep until something is done today, then the day's question; he dances when the day is done. --}}
+    {{-- Moka, one row above Review: asleep until something is done today, then the day's question; he dances when the day is done. --}}
     <livewire:moka.home />
 
     {{-- Today — the one thing this page must answer (see ProgramPlanner). --}}

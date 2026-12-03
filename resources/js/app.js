@@ -2235,14 +2235,8 @@ Alpine.data('dictionarySheet', (urls) => ({
             this.markSelection(range);
 
             try {
-                const response = await fetch(`${urls.lookup}?${params}`, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    credentials: 'same-origin',
-                });
-
-                if (!response.ok) throw new Error(`lookup ${response.status}`);
-
-                const json = await response.json();
+                // `quick`: a new word comes back at once with its Persian alone.
+                const json = await this.ask(urls.lookup, new URLSearchParams([...params, ['quick', '1']]));
                 if (ticket !== this.ticket) return;
 
                 this.entry = json.data;
@@ -2253,14 +2247,50 @@ Alpine.data('dictionarySheet', (urls) => ({
                     this.suggestion = json.phrase ?? null;
                 }
 
-                if (json.data.english_status !== 'unavailable' && ! json.data.translation_only
-                    && (! json.data.persian_senses || (json.data.commonness === null && json.data.word.includes(' ')))) {
-                    this.improvePersian(ticket);
+                if (json.data.english_status === 'pending') {
+                    this.fillEnglish(params, ticket);
+                } else {
+                    this.improveIfNeeded(ticket);
                 }
             } catch (error) {
                 if (ticket === this.ticket) this.failed = true;
             } finally {
                 if (ticket === this.ticket) this.loading = false;
+            }
+        },
+
+        async ask(url, params) {
+            const response = await fetch(`${url}?${params}`, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) throw new Error(`lookup ${response.status}`);
+
+            return response.json();
+        },
+
+        /** The English meanings behind a Persian-only first answer, which stays on screen meanwhile. */
+        async fillEnglish(params, ticket) {
+            try {
+                const json = await this.ask(urls.lookup, params);
+                if (ticket !== this.ticket) return;
+
+                this.entry = json.data;
+                this.saved = json.saved;
+                this.word = json.data.word;
+                this.improveIfNeeded(ticket);
+            } catch (error) {
+                if (ticket === this.ticket) this.entry = { ...this.entry, english_status: 'unavailable' };
+            }
+        },
+
+        improveIfNeeded(ticket) {
+            const entry = this.entry;
+
+            if (entry.english_status !== 'unavailable' && ! entry.translation_only
+                && (! entry.persian_senses || (entry.commonness === null && entry.word.includes(' ')))) {
+                this.improvePersian(ticket);
             }
         },
 
