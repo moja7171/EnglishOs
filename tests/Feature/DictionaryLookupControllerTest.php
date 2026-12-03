@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\DictionaryEntry;
+use App\Models\PersianGloss;
 use App\Models\PhraseForm;
 use App\Models\User;
 use App\Models\VocabularyWord;
@@ -58,6 +59,38 @@ class DictionaryLookupControllerTest extends TestCase
         $this->getJson(route('dictionary.lookup', ['word' => 'sleep']))->assertJsonPath('data.english_status', 'ok');
         $this->getJson(route('dictionary.lookup', ['word' => 'overslept']))->assertJsonPath('data.english_status', 'unknown');
         $this->getJson(route('dictionary.lookup', ['word' => 'wake']))->assertJsonPath('data.english_status', 'unavailable');
+    }
+
+    public function test_a_quick_lookup_of_a_new_word_answers_with_the_offline_persian_and_asks_nobody(): void
+    {
+        PersianGloss::factory()->create(['word' => 'sleep', 'pos' => 'noun', 'words' => ['خواب']]);
+        Http::preventStrayRequests();
+        Http::fake();
+
+        $this->actingAs(User::factory()->create())
+            ->getJson(route('dictionary.lookup', ['word' => 'Sleep', 'quick' => 1]))
+            ->assertOk()
+            ->assertJsonPath('data.english_status', 'pending')
+            ->assertJsonPath('data.translation_fa', 'خواب')
+            ->assertJsonPath('data.meanings', []);
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('dictionary_entries', 0);
+    }
+
+    public function test_a_quick_lookup_answers_in_full_when_it_has_nothing_to_show_early_or_already_knows_the_word(): void
+    {
+        PersianGloss::factory()->create(['word' => 'sleep', 'pos' => 'noun', 'words' => ['خواب']]);
+        DictionaryEntry::factory()->create(['word' => 'sleep']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'en.wiktionary.org/*' => Http::response(['en' => [['partOfSpeech' => 'Verb', 'definitions' => [['definition' => 'To stop sleeping.']]]]]),
+            'api.mymemory.translated.net/get*' => Http::response(['responseStatus' => 200, 'matches' => []]),
+        ]);
+        $this->actingAs(User::factory()->create());
+
+        $this->getJson(route('dictionary.lookup', ['word' => 'sleep', 'quick' => 1]))->assertJsonPath('data.english_status', 'ok');
+        $this->getJson(route('dictionary.lookup', ['word' => 'wake', 'quick' => 1]))->assertJsonPath('data.english_status', 'ok');
     }
 
     public function test_it_says_when_the_word_is_already_in_my_words(): void

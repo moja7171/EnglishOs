@@ -163,6 +163,12 @@
                         <p class="text-base text-ink dark:text-ink-dark" x-text="current?.definition"></p>
                     </div>
 
+                    <div x-show="entry.english_status === 'pending'" class="animate-pulse space-y-2" role="status">
+                        <span class="sr-only">Loading the English meaning</span>
+                        <div class="h-4 w-full rounded bg-surface-sunken dark:bg-surface-sunken-dark"></div>
+                        <div class="h-4 w-4/5 rounded bg-surface-sunken dark:bg-surface-sunken-dark"></div>
+                    </div>
+
                     <p x-show="example && ! entry.translation_only" class="border-l-2 border-accent pl-3 text-sm text-ink-soft italic dark:border-accent-dark dark:text-ink-soft-dark" x-text="example"></p>
 
                     <div x-show="entry.english_status === 'unavailable'" class="space-y-2 rounded-xl bg-warning-soft p-3 text-sm text-warning-ink" role="status">
@@ -212,7 +218,7 @@
                 <button
                     type="button"
                     x-on:click="add()"
-                    x-bind:disabled="saved || saving"
+                    x-bind:disabled="saved || saving || entry?.english_status === 'pending'"
                     class="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-default"
                     x-bind:class="saved
                         ? 'bg-success-soft text-success dark:bg-success-soft-dark dark:text-success-dark'

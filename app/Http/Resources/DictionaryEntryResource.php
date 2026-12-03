@@ -27,7 +27,9 @@ class DictionaryEntryResource extends JsonResource
             // asked and does not list this exact form; 'unavailable' = it
             // could not be asked (the entry is not saved), so the sheet
             // offers a retry instead of claiming the word does not exist.
+            // 'pending' = a Persian-only first answer; the sheet asks again.
             'english_status' => match (true) {
+                $this->englishPending => 'pending',
                 ! $this->exists => 'unavailable',
                 $this->isKnownToDictionary() => 'ok',
                 default => 'unknown',

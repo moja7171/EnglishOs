@@ -528,7 +528,7 @@ new class extends Component
                 <a href="{{ route('friends.teddy') }}" wire:navigate aria-label="Moka, your AI classmate" class="absolute inset-0 rounded-2xl"></a>
                 <span class="relative shrink-0">
                     <x-friends.day-ring :slices="3" tone="accent">
-                        <x-teddy-avatar class="h-11 w-11" />
+                        <x-moka-act class="h-11 w-11" />
                     </x-friends.day-ring>
                     <span class="absolute right-0 bottom-0 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white dark:bg-accent-dark">@svg('heroicon-s-sparkles', 'h-3 w-3')</span>
                 </span>

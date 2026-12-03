@@ -101,6 +101,38 @@ class WordLookup
     }
 
     /**
+     * What can be shown at once, without asking any outside service: for a
+     * word nobody has looked up yet but whose Persian the offline dictionary
+     * has, an unsaved entry with the Persian only and the English marked as
+     * still to come. null otherwise — then lookup() is the answer.
+     */
+    public function preview(string $word): ?DictionaryEntry
+    {
+        $key = $this->keyFor($word);
+
+        if ($key === null || DictionaryEntry::where('word', $key)->exists()) {
+            return null;
+        }
+
+        $senses = $this->glossary->senses($key);
+
+        if ($senses === []) {
+            return null;
+        }
+
+        $entry = new DictionaryEntry([
+            'word' => $key,
+            'meanings' => [],
+            'translation_fa' => $senses[0]['words'],
+            'persian_senses' => $senses,
+            'persian_source' => $senses[0]['source'] ?? 'wiktionary',
+        ]);
+        $entry->englishPending = true;
+
+        return $entry;
+    }
+
+    /**
      * null when $word is not a lookable word or phrase, or when neither
      * source could be asked. Otherwise the entry — saved, except while the
      * dictionary could not be reached (then it is only a transient one, so
@@ -109,14 +141,10 @@ class WordLookup
      */
     public function lookup(string $word, ?string $sentence = null): ?DictionaryEntry
     {
-        $key = self::normalize($word);
+        $key = $this->keyFor($word);
 
         if ($key === null) {
             return null;
-        }
-
-        if (self::isPhrase($key)) {
-            $key = PhraseForm::baseOf($key) ?? $key;
         }
 
         $entry = DictionaryEntry::where('word', $key)->first();
@@ -134,6 +162,14 @@ class WordLookup
         }
 
         return $entry;
+    }
+
+    /** The key an entry is kept under: normalized, a phrase under its base form. */
+    private function keyFor(string $word): ?string
+    {
+        $key = self::normalize($word);
+
+        return $key !== null && self::isPhrase($key) ? (PhraseForm::baseOf($key) ?? $key) : $key;
     }
 
     /**
@@ -272,14 +308,16 @@ class WordLookup
     /**
      * Asks Wiktionary and, unless the offline dictionary already has the
      * Persian, MyMemory at the same time — a first tap on a word costs the
-     * slower answer, not their sum.
+     * slower answer, not their sum. With the offline Persian the sheet has
+     * already shown it (see preview()), so Wiktionary is given longer before
+     * Gemini is asked in its place.
      */
     private function fetchNew(string $key, ?string $sentence): ?DictionaryEntry
     {
         $early = $this->glossary->senses($key);
 
         $responses = Http::pool(function (Pool $pool) use ($key, $early) {
-            $requests = [$this->dictionary->fetch($pool->as('dictionary'), $key)];
+            $requests = [$this->dictionary->fetch($pool->as('dictionary'), $key, patient: $early !== [])];
 
             if ($early === []) {
                 $requests[] = $this->translator->fetch($pool->as('translation'), $key);
