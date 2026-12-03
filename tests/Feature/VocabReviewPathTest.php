@@ -10,6 +10,7 @@ use App\Models\VocabularyWord;
 use App\Models\VocabUnit;
 use App\Services\VocabCourse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -94,6 +95,23 @@ class VocabReviewPathTest extends TestCase
         $this->lessonWord($learner)->review(4);
 
         $this->assertTrue(DayActivity::where('learner_id', $learner->id)->where('activity', 'review')->exists());
+    }
+
+    public function test_done_goes_back_to_the_review_paths_until_every_path_is_finished(): void
+    {
+        $learner = User::factory()->create();
+        $vocab = $this->addedWord($learner);
+        $lesson = $this->lessonWord($learner);
+        $this->actingAs($learner);
+
+        Livewire::test('review.index', ['track' => 'words'])
+            ->call('gradeWord', $lesson->id, true)
+            ->assertSeeHtml('href="'.route('review.index').'" wire:navigate data-testid="review-done"');
+
+        $vocab->review(4);
+
+        Livewire::test('review.reading')
+            ->assertSeeHtml('href="'.route('home').'" wire:navigate data-testid="review-done"');
     }
 
     public function test_the_mistakes_path_gives_at_least_ten_a_day_and_vocab_twelve(): void
