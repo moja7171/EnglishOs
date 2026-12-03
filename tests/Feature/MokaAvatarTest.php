@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class MokaAvatarTest extends TestCase
@@ -24,6 +25,17 @@ class MokaAvatarTest extends TestCase
 
         $this->assertStringNotContainsString('moka-hello', $html);
         $this->assertStringContainsString('aria-label="Moka"', $html);
+    }
+
+    public function test_in_friends_a_tap_on_moka_plays_in_place_instead_of_opening_the_sheet(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (['friends.index', 'friends.teddy'] as $component) {
+            Livewire::test($component)
+                ->assertSeeHtml('aria-label="Moka says hi"')
+                ->assertDontSeeHtml("\$dispatch('moka-hello')");
+        }
     }
 
     public function test_every_app_page_has_mokas_hello_greeting_the_learner_by_name(): void

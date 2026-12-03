@@ -5,6 +5,7 @@
 
       idle    blinks and breathes
       wave    waves a paw (saying hi or bye)
+      wink    winks one eye, ears flapping
       happy   ears up, claps his paws, hops
       sad     head tilted, ears down ("Almost!")
       sleep   eyes shut, zzz floating up
@@ -82,6 +83,10 @@
         .moka-anim .mk-paw-l { transform-origin: 30px 80px; }
         .moka-anim .mk-blush, .moka-anim .mk-shut, .moka-anim .mk-eyes, .moka-anim .mk-zzz, .moka-anim .mk-dots, .moka-anim .mk-stars { transition: opacity .25s; }
 
+        .moka-anim[data-mood=wink] .mk-eye:last-child { animation: mk-wink 1.1s ease-in-out infinite; }
+        .moka-anim[data-mood=wink] .mk-ear-l { animation: mk-flap-l .3s ease-in-out infinite alternate; }
+        .moka-anim[data-mood=wink] .mk-ear-r { animation: mk-flap-r .3s ease-in-out infinite alternate; }
+
         .moka-anim[data-mood=wave] .mk-paw-r { animation: mk-wave .45s ease-in-out infinite alternate; }
 
         .moka-anim[data-mood=happy] .mk-all { animation: mk-hop .5s ease-in-out infinite; }
@@ -121,6 +126,7 @@
         .moka-anim[data-mood=dance] .mk-stars { opacity: 1; animation: mk-twinkle .8s ease-in-out infinite alternate; }
 
         @keyframes mk-blink { 0%, 46%, 54%, 100% { transform: scaleY(1) } 50% { transform: scaleY(.1) } }
+        @keyframes mk-wink { 0%, 15%, 85%, 100% { transform: scaleY(1) } 30%, 70% { transform: scaleY(.1) } }
         @keyframes mk-breathe { 50% { transform: scale(1.015, .985) } }
         @keyframes mk-wave { from { transform: rotate(0) } to { transform: rotate(-38deg) translate(-2px, -6px) } }
         @keyframes mk-hop { 50% { transform: translateY(-5px) } }

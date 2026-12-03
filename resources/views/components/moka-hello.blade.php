@@ -1,6 +1,7 @@
 {{--
     Moka says hello: mounted once in the app layout, opened by a tap on his
-    face anywhere (<x-teddy-avatar> dispatches `moka-hello`). He pops up
+    face (<x-teddy-avatar> dispatches `moka-hello`; in the Friends tab his
+    face is <x-moka-act>, which plays in place instead). He pops up
     from below and waves (<x-moka>), and greets the learner by name in his
     own voice (window.eosVoice.teddy, see User::mokaLine()).
     "Let's practise" opens his page; a tap outside, Esc, a swipe down or

@@ -111,7 +111,7 @@ new class extends Component
     </header>
 
     <div class="card flex flex-col items-center gap-1 p-5 text-center">
-        <x-teddy-avatar class="mb-1 h-20 w-20" />
+        <x-moka-act class="mb-1 h-20 w-20" />
         <p class="font-semibold text-ink dark:text-ink-dark">Your AI classmate</p>
         <p class="text-sm text-ink-soft dark:text-ink-soft-dark">Loves travel and food. Always free to practice.</p>
         @if ($this->timesTogether > 0)
