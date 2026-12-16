@@ -194,10 +194,10 @@ class GroqClient
         // and every second of it is the learner waiting.
         $extra = str_starts_with($model, 'openai/gpt-oss') ? ['reasoning_effort' => 'low'] : [];
 
+        // 1 attempt per model: the next model in the chain IS the retry.
         $response = $this->withOutboundProxy(
             Http::withToken($apiKey)
-                ->timeout($timeoutSeconds)
-                ->retry(1, 500, throw: false),
+                ->timeout($timeoutSeconds),
             $url,
         )
             ->post($this->outboundUrl($url), ['model' => $model] + $extra + $payload)
@@ -338,6 +338,23 @@ class GroqClient
         // down, across the fallback attempt below.
         $fileBody = file_get_contents($audioPath);
         $filename = basename($audioPath);
+
+        // Livewire temp uploads often have no extension (e.g. "php123.tmp").
+        // Groq uses the filename to detect format, so give it a real audio
+        // extension when missing to avoid a format-detection 400.
+        if (pathinfo($filename, PATHINFO_EXTENSION) === '') {
+            $mime = @mime_content_type($audioPath) ?: '';
+            $extension = match (true) {
+                str_contains($mime, 'webm') => 'webm',
+                str_contains($mime, 'ogg') => 'ogg',
+                str_contains($mime, 'mpeg'), str_contains($mime, 'mp3') => 'mp3',
+                str_contains($mime, 'wav'), str_contains($mime, 'wave'), str_contains($mime, 'x-wav') => 'wav',
+                str_contains($mime, 'mp4'), str_contains($mime, 'm4a'), str_contains($mime, 'aac') => 'm4a',
+                default => 'webm',
+            };
+
+            $filename = "audio.{$extension}";
+        }
 
         // Same chain walk as GeminiClient::chat() — Groq's Whisper endpoint
         // occasionally 503s, hangs, or runs out of its per-day audio
@@ -491,8 +508,7 @@ class GroqClient
 
         $response = $this->withOutboundProxy(
             Http::withToken($apiKey)
-                ->timeout($timeoutSeconds)
-                ->retry(1, 500, throw: false),
+                ->timeout($timeoutSeconds),
             $url,
         )
             ->attach('file', $fileBody, $filename)

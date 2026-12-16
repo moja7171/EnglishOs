@@ -340,8 +340,7 @@ class GeminiClient
         // 1 attempt per model: the next model in the chain IS the retry.
         $response = $this->withOutboundProxy(
             Http::withHeaders(['x-goog-api-key' => $apiKey])
-                ->timeout($timeoutSeconds)
-                ->retry(1, 500, throw: false),
+                ->timeout($timeoutSeconds),
             $url,
         )
             ->post($this->outboundUrl($url), $payload)

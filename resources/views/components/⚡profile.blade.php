@@ -214,7 +214,8 @@ new class extends Component
         return array_map(fn (array $rows) => [
             'rows' => $rows,
             'available' => count(array_filter($rows, fn (array $row) => $row['available'])),
-            'todayCalls' => array_sum(array_map(fn (array $row) => $row['today']['ok'], $rows)),
+            // Total attempts today (ok + failed) — "ok only" hid real failures.
+            'todayCalls' => array_sum(array_map(fn (array $row) => $row['today']['ok'] + $row['today']['fail'], $rows)),
         ], $rowsByTitle);
     }
 
@@ -829,7 +830,7 @@ new class extends Component
             @foreach ($this->aiChains as $title => $chain)
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-semibold tracking-wide text-ink-faint uppercase dark:text-ink-faint-dark">{{ $title }} <span class="font-normal normal-case">· {{ $chain['todayCalls'] }} calls today</span></p>
+                        <p class="text-xs font-semibold tracking-wide text-ink-faint uppercase dark:text-ink-faint-dark">{{ $title }} <span class="font-normal normal-case">· {{ $chain['todayCalls'] }} attempts today</span></p>
                         @if ($chain['available'] === 0)
                             <span class="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger-ink">Every model is down</span>
                         @elseif ($chain['available'] === 1 && count($chain['rows']) > 1)
