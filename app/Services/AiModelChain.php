@@ -104,30 +104,41 @@ class AiModelChain
      * @param  bool  $tracked  False for pinned ad-hoc probes (diagnostics): they neither read nor write the shared memory.
      * @param  array<string, mixed>  $logContext  Extra fields for the failure log (never keys or request bodies).
      * @param  string|null  $chainName  Human name for admin alerts, e.g. "Gemini chat"; defaults to the log label.
+     * @param  (Closure(string, list<string>, array<string, array{until: int, reason: string, since: int}>): void)|null  $monitor  Receives the stop reason, selected models and rotation state. Monitored chains omit raw exception messages.
      *
      * @throws Throwable The last attempt's error once the chain is exhausted.
      */
-    public function walk(string $provider, string $logLabel, array $chain, Closure $attempt, array $limits, bool $tracked = true, array $logContext = [], ?string $chainName = null): mixed
+    public function walk(string $provider, string $logLabel, array $chain, Closure $attempt, array $limits, bool $tracked = true, array $logContext = [], ?string $chainName = null, ?Closure $monitor = null): mixed
     {
         $startedAt = microtime(true);
         $failures = [];
         $lastError = null;
 
         if ($this->requestSecondsLeft() < 2) {
+            $monitor?->__invoke('request_budget_before_first_attempt', [], []);
+
             throw new ConnectionException("{$logLabel}: this request's AI time ran out (timed out).");
         }
 
-        foreach ($this->candidates($provider, $chain, $tracked) as $entry) {
+        $unavailable = $monitor === null ? null : [];
+        $candidates = $this->candidates($provider, $chain, $tracked, $unavailable);
+        $candidateModels = $monitor === null ? [] : array_column($candidates, 'model');
+        $stopReason = 'candidates_exhausted';
+
+        foreach ($candidates as $entry) {
             if (count($failures) >= max(1, $limits['max_attempts'])) {
+                $stopReason = 'max_attempts';
+
                 break;
             }
 
-            $remaining = min(
-                max(1, $limits['budget']) - (microtime(true) - $startedAt),
-                $this->requestSecondsLeft(),
-            );
+            $chainRemaining = max(1, $limits['budget']) - (microtime(true) - $startedAt);
+            $requestRemaining = $this->requestSecondsLeft();
+            $remaining = min($chainRemaining, $requestRemaining);
 
             if ($failures !== [] && $remaining < 2) {
+                $stopReason = $chainRemaining <= $requestRemaining ? 'chain_budget' : 'request_budget';
+
                 break;
             }
 
@@ -138,6 +149,8 @@ class AiModelChain
                     $this->recordSuccess($provider, $entry['model']);
                 }
 
+                $monitor?->__invoke('success', $candidateModels, $unavailable);
+
                 return $result;
             } catch (Throwable $e) {
                 $lastError = $e;
@@ -145,7 +158,9 @@ class AiModelChain
                 $failures[] = [
                     'model' => $entry['model'],
                     'kind' => $verdict['kind'],
-                    'error' => mb_substr($e->getMessage(), 0, 300),
+                    'error' => $monitor === null
+                        ? mb_substr($e->getMessage(), 0, 300)
+                        : ($e instanceof RequestException ? 'HTTP '.$e->response->status() : $e::class),
                 ];
 
                 if ($tracked) {
@@ -153,6 +168,7 @@ class AiModelChain
                 }
 
                 if ($verdict['kind'] === self::KIND_BAD_REQUEST) {
+                    $monitor?->__invoke('bad_request', $candidateModels, $unavailable);
                     $this->logFailure($logLabel, $failures, $e, $logContext);
 
                     throw $e;
@@ -166,9 +182,12 @@ class AiModelChain
         }
 
         if ($lastError === null) {
+            $monitor?->__invoke('no_candidates', $candidateModels, $unavailable);
+
             throw new RuntimeException("No {$provider} model is configured.");
         }
 
+        $monitor?->__invoke($stopReason, $candidateModels, $unavailable);
         $this->logFailure($logLabel, $failures, $lastError, $logContext);
 
         throw $lastError;
@@ -245,9 +264,10 @@ class AiModelChain
      * short blip into a longer outage.
      *
      * @param  list<array{model: string}>  $chain
+     * @param  array<string, array{until: int, reason: string, since: int}>|null  $unavailable
      * @return list<array{model: string}>
      */
-    private function candidates(string $provider, array $chain, bool $tracked): array
+    private function candidates(string $provider, array $chain, bool $tracked, ?array &$unavailable): array
     {
         if (! $tracked) {
             return $chain;
@@ -255,7 +275,15 @@ class AiModelChain
 
         $usable = array_values(array_filter(
             $chain,
-            fn (array $entry) => $this->unavailableState($provider, $entry['model']) === null,
+            function (array $entry) use ($provider, &$unavailable): bool {
+                $state = $this->unavailableState($provider, $entry['model']);
+
+                if ($unavailable !== null && $state !== null) {
+                    $unavailable[$entry['model']] = $state;
+                }
+
+                return $state === null;
+            },
         ));
 
         if ($usable !== [] || $chain === []) {

@@ -11,9 +11,12 @@ use App\Services\AiFailure;
 use App\Services\LearnerFeedback;
 use App\Services\GeminiClient;
 use App\Services\GroqClient;
+use App\Services\GroqWhisperDiagnostics;
 use App\Services\SpokenAnswerChecker;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -348,13 +351,22 @@ new class extends Component
         $this->notice = null;
         $this->processing = true;
         $round = $this->round;
-
-        $this->validate([
-            'audioFile' => ['required', 'file', 'extensions:webm,ogg,mp3,wav,m4a', 'max:20480'],
-        ]);
+        $traceId = (string) Str::uuid();
 
         try {
-            $answer = trim(app(GroqClient::class)->transcribe($this->audioFile->getRealPath()));
+            $this->validate([
+                'audioFile' => ['required', 'file', 'extensions:webm,ogg,mp3,wav,m4a', 'max:20480'],
+            ]);
+        } catch (ValidationException $e) {
+            GroqWhisperDiagnostics::flowFailure($traceId, 'upload_validation', $e, array_keys($e->validator->failed()['audioFile'] ?? []));
+
+            throw $e;
+        }
+
+        $stage = 'transcription';
+        try {
+            $answer = trim(app(GroqClient::class)->transcribe($this->audioFile->getRealPath(), source: 'talk_it_out', traceId: $traceId));
+            $stage = 'after_transcription';
             $this->recordGroqCall();
             $this->audioFile = null;
 
@@ -419,6 +431,7 @@ new class extends Component
                 $this->keepStepDraft();
             }
         } catch (Throwable $e) {
+            GroqWhisperDiagnostics::flowFailure($traceId, $stage, $e);
             $this->error = AiFailure::message($e, "Something went wrong talking to the AI Instructor");
         } finally {
             $this->processing = false;

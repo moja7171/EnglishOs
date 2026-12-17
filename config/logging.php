@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'groq_whisper' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/groq-whisper.log'),
+            'level' => 'info',
+            'days' => 7,
+            'permission' => 0600,
+            'locking' => true,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),

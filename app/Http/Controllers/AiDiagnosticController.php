@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\AiModelChain;
 use App\Services\GeminiClient;
 use App\Services\GroqClient;
+use App\Services\GroqWhisperDiagnostics;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,6 +27,10 @@ class AiDiagnosticController extends Controller
         $expected = (string) config('services.diagnostics.token');
 
         abort_if($expected === '' || ! hash_equals($expected, (string) $request->query('token')), 404);
+
+        if ($request->query('only') === 'whisper') {
+            return $this->whisperReport();
+        }
 
         $lines = [
             'AI diagnostics — '.now()->toDateTimeString().' ('.config('app.timezone').')',
@@ -79,6 +84,44 @@ class AiDiagnosticController extends Controller
         }
 
         return response($this->redact(implode("\n", $lines)), 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
+
+    public function downloadWhisperReport(): Response
+    {
+        return $this->whisperReport(failuresOnly: true)->header(
+            'Content-Disposition',
+            'attachment; filename="groq-whisper-diagnostics-'.now()->toDateString().'.txt"',
+        );
+    }
+
+    private function whisperReport(bool $failuresOnly = false): Response
+    {
+        $entries = GroqWhisperDiagnostics::recent($failuresOnly);
+        $emptyMessage = $failuresOnly
+            ? 'No recent Whisper failures recorded.'
+            : 'No entries yet. Reproduce the recording first.';
+        $lines = [
+            'Groq Whisper diagnostics — '.now()->toIso8601String(),
+            'Config cached: '.(app()->configurationIsCached() ? 'yes' : 'no'),
+            'Groq app key configured: '.(config('services.groq.key') ? 'yes' : 'no'),
+            'Relay: '.GroqWhisperDiagnostics::relayHost(),
+            'Relay secret configured: '.(config('services.ai_proxy.secret') ? 'yes' : 'no'),
+            'Current models: '.$this->chainNames((new GroqClient)->configuredChain()),
+            'Current time limits (seconds): attempt '.config('services.groq.attempt_timeout').', chain '.config('services.groq.total_budget').', request '.config('services.ai.request_budget'),
+            'Current maximum attempts: '.config('services.groq.max_attempts'),
+            'Whisper log configured: '.(config('logging.channels.groq_whisper.path') ? 'yes' : 'no'),
+            '',
+            $failuresOnly
+                ? 'Recent failures and related entries (today and yesterday; newest last):'
+                : 'Recent transcriptions (today and yesterday; newest last):',
+            ...($entries === [] ? [$emptyMessage] : $entries),
+        ];
+
+        return response($this->redact(implode("\n", $lines)), 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Cache-Control' => 'no-store, private',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     private function relayUrl(): string
@@ -269,7 +312,7 @@ class AiDiagnosticController extends Controller
 
         try {
             foreach ($this->timed(function () use ($path): string {
-                $text = app(GroqClient::class)->transcribe($path);
+                $text = app(GroqClient::class)->transcribe($path, source: 'diagnostic_probe');
 
                 return 'OK — Whisper returned: "'.trim($text).'" (a tone has no speech; any reply means the whole path works)';
             }) as $line) {

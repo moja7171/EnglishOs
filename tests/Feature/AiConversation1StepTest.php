@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -523,6 +524,31 @@ class AiConversation1StepTest extends TestCase
             ->assertDontSee('service unavailable');
 
         $this->assertDatabaseCount('evidences', 0);
+    }
+
+    public function test_a_missing_recording_is_visible_in_the_whisper_report(): void
+    {
+        $logPath = sys_get_temp_dir().'/whisper-step-test-'.Str::uuid();
+        $datedLog = $logPath.'-'.now()->format('Y-m-d').'.log';
+        config([
+            'logging.channels.groq_whisper.path' => $logPath.'.log',
+            'services.diagnostics.token' => 'report-token',
+        ]);
+        $run = $this->makeRun();
+
+        try {
+            Livewire::test('missions.steps.ai-conversation1', ['run' => $run])
+                ->call('submitAnswer')
+                ->assertHasErrors(['audioFile' => 'required']);
+
+            $this->get('/_diag/ai?only=whisper&token=report-token')
+                ->assertOk()
+                ->assertSee('"source":"talk_it_out"', false)
+                ->assertSee('"stage":"upload_validation"', false)
+                ->assertSee('"failed_upload_rules":["Required"]', false);
+        } finally {
+            @unlink($datedLog);
+        }
     }
 
     public function test_the_current_question_is_read_out_and_has_its_own_speaker(): void

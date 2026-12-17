@@ -209,9 +209,9 @@ class GroqClient
     /**
      * Transcribes a local audio file and returns the plain-text result.
      */
-    public function transcribe(string $audioPath): string
+    public function transcribe(string $audioPath, string $source = 'whisper', ?string $traceId = null): string
     {
-        return $this->request($audioPath)['text'];
+        return $this->request($audioPath, source: $source, traceId: $traceId)['text'];
     }
 
     /**
@@ -318,7 +318,25 @@ class GroqClient
     /**
      * @return array{text: string, duration: float, segments: array, words: array}
      */
-    private function request(string $audioPath, bool $verbose = false, bool $segments = false, ?string $granularity = null): array
+    private function request(string $audioPath, bool $verbose = false, bool $segments = false, ?string $granularity = null, string $source = 'whisper', ?string $traceId = null): array
+    {
+        $diagnostics = new GroqWhisperDiagnostics($source, hrtime(true), array_column($this->configuredChain(), 'model'), $traceId);
+        $result = null;
+        $error = null;
+
+        try {
+            return $result = $this->requestWithDiagnostics($audioPath, $verbose, $segments, $granularity, $diagnostics);
+        } catch (Throwable $e) {
+            $error = $e;
+
+            throw $e;
+        } finally {
+            $diagnostics->finish($error, $result === null ? null : trim($result['text']) !== '');
+        }
+    }
+
+    /** @return array{text: string, duration: float, segments: array, words: array} */
+    private function requestWithDiagnostics(string $audioPath, bool $verbose, bool $segments, ?string $granularity, GroqWhisperDiagnostics $diagnostics): array
     {
         if ($this->apiKey === '' && $this->personalKey === '') {
             throw new RuntimeException('GROQ_API_KEY is not set.');
@@ -336,14 +354,16 @@ class GroqClient
         // a stream handle), so the same bytes are safe to resend both across
         // a single model's attempt() AND, if that model is the one that's
         // down, across the fallback attempt below.
+        $diagnostics->stage('reading_audio');
         $fileBody = file_get_contents($audioPath);
         $filename = basename($audioPath);
+        $mime = function_exists('mime_content_type') ? (@mime_content_type($audioPath) ?: '') : '';
+        $generatedFilename = pathinfo($filename, PATHINFO_EXTENSION) === '';
 
         // Livewire temp uploads often have no extension (e.g. "php123.tmp").
         // Groq uses the filename to detect format, so give it a real audio
         // extension when missing to avoid a format-detection 400.
-        if (pathinfo($filename, PATHINFO_EXTENSION) === '') {
-            $mime = @mime_content_type($audioPath) ?: '';
+        if ($generatedFilename) {
             $extension = match (true) {
                 str_contains($mime, 'webm') => 'webm',
                 str_contains($mime, 'ogg') => 'ogg',
@@ -355,6 +375,9 @@ class GroqClient
 
             $filename = "audio.{$extension}";
         }
+
+        $diagnostics->audio(strlen($fileBody), $mime, pathinfo($filename, PATHINFO_EXTENSION), $generatedFilename);
+        $logContext = ['audio_bytes' => strlen($fileBody), 'relay' => GroqWhisperDiagnostics::relayHost()];
 
         // Same chain walk as GeminiClient::chat() — Groq's Whisper endpoint
         // occasionally 503s, hangs, or runs out of its per-day audio
@@ -374,15 +397,18 @@ class GroqClient
         $usage = new AiUsage;
 
         if ($this->personalKey !== '') {
+            $diagnostics->stage('personal_key_chain');
+
             try {
                 return $usage->track(self::PROVIDER, self::USAGE_PROFILE, AiUsageLog::KEY_OWN, fn () => $this->chain->walk(
                     provider: self::PROVIDER,
                     logLabel: 'GroqClient (personal key)',
                     chain: $this->configuredChain(),
-                    attempt: fn (array $entry, int $timeout) => $this->attempt($this->personalKey, $entry['model'], $payload, $fileBody, $filename, $timeout),
+                    attempt: fn (array $entry, int $timeout) => $this->attempt($this->personalKey, AiUsageLog::KEY_OWN, $entry['model'], $payload, $fileBody, $filename, $timeout, $diagnostics),
                     limits: GeminiClient::personalKeyLimits($limits),
                     tracked: false,
-                    logContext: ['audio_bytes' => strlen($fileBody)],
+                    logContext: $logContext,
+                    monitor: fn (string $reason, array $candidates, array $unavailable) => $diagnostics->walk(AiUsageLog::KEY_OWN, $reason, $candidates, $unavailable),
                 ));
             } catch (Throwable $e) {
                 if ($this->apiKey === '') {
@@ -391,17 +417,19 @@ class GroqClient
             }
         }
 
+        $diagnostics->stage('app_key_chain');
         $walkAppKey = fn () => $this->chain->walk(
             provider: self::PROVIDER,
             logLabel: 'GroqClient',
             chain: $this->configuredChain(),
-            attempt: fn (array $entry, int $timeout) => $this->attempt($this->apiKey, $entry['model'], $payload, $fileBody, $filename, $timeout),
+            attempt: fn (array $entry, int $timeout) => $this->attempt($this->apiKey, AiUsageLog::KEY_APP, $entry['model'], $payload, $fileBody, $filename, $timeout, $diagnostics),
             limits: $limits,
             tracked: $this->pinnedChain === null,
             // The upload size is what failed on the Iranian host's network
             // path for big bodies, so it is part of every failure line.
-            logContext: ['audio_bytes' => strlen($fileBody)],
+            logContext: $logContext,
             chainName: 'Groq Whisper',
+            monitor: fn (string $reason, array $candidates, array $unavailable) => $diagnostics->walk(AiUsageLog::KEY_APP, $reason, $candidates, $unavailable),
         );
 
         // A pinned chain is an admin probe (diagnostics), not a learner's request.
@@ -409,7 +437,9 @@ class GroqClient
             return $walkAppKey();
         }
 
+        $diagnostics->stage('app_key_gate');
         $usage->ensureAppKeyAllowed(self::PROVIDER, self::USAGE_PROFILE);
+        $diagnostics->stage('app_key_chain');
 
         return $usage->track(self::PROVIDER, self::USAGE_PROFILE, AiUsageLog::KEY_APP, $walkAppKey);
     }
@@ -493,27 +523,43 @@ class GroqClient
     }
 
     /**
-     * One full timeout+retry attempt against a single Whisper model. Left
+     * One HTTP attempt against a single Whisper model. Left
      * to throw on failure — request() decides whether that's the end of
      * the road or a cue to try the fallback model.
      *
      * @return array{text: string, duration: float, segments: array, words: array}
      */
-    private function attempt(string $apiKey, string $model, array $payload, string $fileBody, string $filename, int $timeoutSeconds): array
+    private function attempt(string $apiKey, string $keySource, string $model, array $payload, string $fileBody, string $filename, int $timeoutSeconds, GroqWhisperDiagnostics $diagnostics): array
     {
         $payload['model'] = $model;
 
         // 1 attempt per model: the next model in the chain IS the retry.
         $url = 'https://api.groq.com/openai/v1/audio/transcriptions';
 
-        $response = $this->withOutboundProxy(
-            Http::withToken($apiKey)
-                ->timeout($timeoutSeconds),
-            $url,
-        )
-            ->attach('file', $fileBody, $filename)
-            ->post($this->outboundUrl($url), $payload)
-            ->throw();
+        $startedAt = hrtime(true);
+        $response = null;
+        $error = null;
+
+        try {
+            $response = $this->withOutboundProxy(
+                Http::withToken($apiKey)->timeout($timeoutSeconds),
+                $url,
+            )
+                ->attach('file', $fileBody, $filename)
+                ->post($this->outboundUrl($url), $payload);
+
+            $response->throw();
+        } catch (Throwable $e) {
+            $error = $e;
+
+            throw $e;
+        } finally {
+            try {
+                $diagnostics->attempt($apiKey, $keySource, $model, $timeoutSeconds, $startedAt, $response, $error, $error === null ? null : $this->chain->classify($error)['kind']);
+            } catch (Throwable) {
+                // A failed observation must not mask the provider response.
+            }
+        }
 
         return [
             'text' => (string) data_get($response->json(), 'text', ''),

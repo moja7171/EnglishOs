@@ -86,6 +86,17 @@ new class extends Component
     <x-tab-nav tab-var="tab" :tabs="['dashboard' => 'Dashboard', 'users' => 'Users', 'content' => 'Content']" />
 
     @if ($tab === 'dashboard')
+        <section class="card flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+                <h2 class="text-sm font-semibold text-ink dark:text-ink-dark">Groq Whisper diagnostics</h2>
+                <p class="{{ $hint }}">Recent transcription and upload failures.</p>
+            </div>
+            <a href="{{ route('admin.diagnostics.whisper.download') }}" download class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-sunken dark:border-line-dark dark:text-ink-soft-dark dark:hover:bg-surface-sunken-dark">
+                @svg('heroicon-o-arrow-down-tray', 'h-4 w-4')
+                Download report
+            </a>
+        </section>
+
         <section class="space-y-3">
             <p class="{{ $sectionTitle }}">Active users <span class="font-normal normal-case">· opened the app</span></p>
             <div class="grid grid-cols-3 gap-3">

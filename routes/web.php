@@ -233,6 +233,9 @@ Route::middleware(['auth', 'session.absolute_timeout', 'ai_keys.saved'])->group(
         Route::get('/users/{user}', function (User $user) {
             return view('admin-user', compact('user'));
         })->name('users.show');
+
+        Route::get('/diagnostics/whisper', [AiDiagnosticController::class, 'downloadWhisperReport'])
+            ->name('diagnostics.whisper.download');
     });
 
     Route::get('/friends', function () {
