@@ -2,10 +2,13 @@
 *.sqlite
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
 .phpactor.json
 .phpunit.result.cache
+/.agents/skills/
+/.aws/
+/.claude/settings.local.json
 /.codex
 /.cursor/
 /.idea
@@ -44,6 +47,7 @@ Thumbs.db
 # Mission audio and video: big, copied to the server by hand like the listening picks.
 /document/*/*.mp3
 /document/*/*.mp4
+/document/moka.zip
 
 # Extra English episodes (on the download host at englishos/extra/): videos never in git.
 /document/extra/*.mp4

@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Services\AiModelChain;
+use App\Services\GroqClient;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AiDiagnosticTest extends TestCase
@@ -31,6 +34,81 @@ class AiDiagnosticTest extends TestCase
         config(['services.diagnostics.token' => '']);
 
         $this->get('/_diag/ai?token=')->assertNotFound();
+    }
+
+    public function test_whisper_report_is_token_gated_and_does_not_run_provider_probes(): void
+    {
+        Http::preventStrayRequests();
+        config(['logging.channels.groq_whisper.path' => null]);
+
+        $this->get('/_diag/ai?only=whisper')->assertNotFound();
+        $this->get('/_diag/ai?only=whisper&token=wrong')->assertNotFound();
+        $this->get('/_diag/ai?only=whisper&token=diag-token&clear_log=1')
+            ->assertOk()
+            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertSee('No entries yet', false)
+            ->assertDontSee('Clearing laravel.log', false);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_whisper_report_shows_the_connection_and_http_failures_without_raw_payloads(): void
+    {
+        $logPath = sys_get_temp_dir().'/whisper-test-'.Str::uuid();
+        $datedLog = $logPath.'-'.now()->format('Y-m-d').'.log';
+        $audio = tmpfile();
+        fwrite($audio, 'private-recording-bytes');
+        config([
+            'logging.channels.groq_whisper.path' => $logPath.'.log',
+            'services.groq.key' => 'secret-groq-key',
+            'services.groq.whisper_models' => ['whisper-large-v3-turbo', 'whisper-large-v3'],
+        ]);
+        Http::preventStrayRequests();
+        Http::fake([
+            'relay.test/*' => Http::sequence()
+                ->pushFailedConnection('cURL error 28: private transport message')
+                ->push(['error' => [
+                    'type' => 'invalid_request_error',
+                    'code' => 'secret-groq-key',
+                    'message' => 'Provider echoed private learner text and secret-groq-key',
+                ]], 400, ['X-Request-ID' => 'request-123', 'Retry-After' => '10'])
+                ->push(['text' => 'private transcript']),
+        ]);
+
+        try {
+            try {
+                (new GroqClient)->transcribe(stream_get_meta_data($audio)['uri'], source: 'talk_it_out');
+                $this->fail('The provider error should still reach the caller.');
+            } catch (RequestException $e) {
+                $this->assertSame(400, $e->response->status());
+            }
+
+            $this->assertSame('private transcript', (new GroqClient)->transcribe(stream_get_meta_data($audio)['uri']));
+
+            $this->get('/_diag/ai?only=whisper&token=diag-token')
+                ->assertOk()
+                ->assertSee('"source":"talk_it_out"', false)
+                ->assertSee('"audio_bytes":23', false)
+                ->assertSee('"multipart_extension":"webm"', false)
+                ->assertSee('"model":"whisper-large-v3-turbo"', false)
+                ->assertSee('"curl_errno":28', false)
+                ->assertSee('"model":"whisper-large-v3"', false)
+                ->assertSee('"http_status":400', false)
+                ->assertSee('"stop_reason":"bad_request"', false)
+                ->assertSee('"provider_error_type":"invalid_request_error"', false)
+                ->assertSee('"retry-after":"10"', false)
+                ->assertSee('"x-request-id":"request-123"', false)
+                ->assertSee('"candidates":["whisper-large-v3"],"unavailable_at_selection":{"whisper-large-v3-turbo":', false)
+                ->assertSee('"reason":"transient"', false)
+                ->assertDontSee('private', false)
+                ->assertDontSee('secret-groq-key', false);
+
+            $this->assertStringNotContainsString('secret-groq-key', file_get_contents($datedLog));
+            Http::assertSentCount(3);
+        } finally {
+            fclose($audio);
+            @unlink($datedLog);
+        }
     }
 
     public function test_report_shows_the_real_failure_and_never_leaks_secrets(): void

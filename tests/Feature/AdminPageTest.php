@@ -9,10 +9,13 @@ use App\Models\MissionRun;
 use App\Models\StepDraft;
 use App\Models\User;
 use App\Notifications\AdminMessage;
+use App\Services\GroqWhisperDiagnostics;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -33,6 +36,7 @@ class AdminPageTest extends TestCase
     public function test_a_guest_is_sent_to_sign_in(): void
     {
         $this->get(route('admin.index'))->assertRedirect(route('welcome'));
+        $this->get(route('admin.diagnostics.whisper.download'))->assertRedirect(route('welcome'));
     }
 
     /**
@@ -43,6 +47,7 @@ class AdminPageTest extends TestCase
         return [
             'admin page' => ['admin.index'],
             'one learner' => ['admin.users.show'],
+            'Whisper diagnostics download' => ['admin.diagnostics.whisper.download'],
         ];
     }
 
@@ -69,9 +74,44 @@ class AdminPageTest extends TestCase
         $this->actingAs($admin)->get(route('admin.index'))
             ->assertOk()
             ->assertSee('Active users')
-            ->assertSee('Needs attention');
+            ->assertSee('Needs attention')
+            ->assertSee(route('admin.diagnostics.whisper.download'));
 
         Livewire::actingAs($admin)->test('profile')->assertSee(route('admin.index'));
+    }
+
+    public function test_an_admin_can_download_recent_whisper_failures_without_a_diagnostics_token(): void
+    {
+        $logPath = sys_get_temp_dir().'/admin-whisper-test-'.Str::uuid();
+        $date = now()->toDateString();
+        $datedLog = $logPath.'-'.$date.'.log';
+        config([
+            'logging.channels.groq_whisper.path' => $logPath.'.log',
+            'services.diagnostics.token' => '',
+            'services.groq.key' => 'private-service-key',
+        ]);
+        Http::preventStrayRequests();
+        $failedTrace = '00000000-0000-4000-8000-000000000001';
+        $unrelatedTrace = '00000000-0000-4000-8000-000000000002';
+
+        try {
+            (new GroqWhisperDiagnostics('talk_it_out', hrtime(true), ['whisper-large-v3'], $failedTrace))->finish(null, true);
+            GroqWhisperDiagnostics::flowFailure($failedTrace, 'after_transcription', new \RuntimeException('private learner text'));
+            (new GroqWhisperDiagnostics('talk_it_out', hrtime(true), ['whisper-large-v3'], $unrelatedTrace))->finish(null, true);
+
+            $this->actingAs($this->admin())->get(route('admin.diagnostics.whisper.download'))
+                ->assertDownload('groq-whisper-diagnostics-'.$date.'.txt')
+                ->assertHeaderContains('Cache-Control', 'no-store')
+                ->assertSee('"stage":"after_transcription"', false)
+                ->assertSee('"has_transcript":true', false)
+                ->assertDontSee($unrelatedTrace, false)
+                ->assertDontSee('private-service-key', false)
+                ->assertDontSee('private learner text', false);
+
+            Http::assertNothingSent();
+        } finally {
+            @unlink($datedLog);
+        }
     }
 
     public function test_the_admin_link_is_hidden_from_learners(): void
