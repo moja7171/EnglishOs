@@ -171,6 +171,7 @@ return array(
     'App\\Services\\GrammarPractice' => $baseDir . '/app/Services/GrammarPractice.php',
     'App\\Services\\GrammarShelf' => $baseDir . '/app/Services/GrammarShelf.php',
     'App\\Services\\GroqClient' => $baseDir . '/app/Services/GroqClient.php',
+    'App\\Services\\GroqWhisperDiagnostics' => $baseDir . '/app/Services/GroqWhisperDiagnostics.php',
     'App\\Services\\JustAMinuteDeck' => $baseDir . '/app/Services/JustAMinuteDeck.php',
     'App\\Services\\LearnerFeedback' => $baseDir . '/app/Services/LearnerFeedback.php',
     'App\\Services\\ListeningPicks' => $baseDir . '/app/Services/ListeningPicks.php',
