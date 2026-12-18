@@ -495,6 +495,60 @@ class AiConversation2StepTest extends TestCase
             ->assertSee("That's not about your daily life — want to try again?");
     }
 
+    public function test_a_saved_final_recording_can_be_checked_again_after_a_failed_transcription_and_reload(): void
+    {
+        $run = $this->makeRun();
+        $this->mock(GroqClient::class, fn ($mock) => $mock->shouldReceive('transcribe')->once()->andThrow(new \RuntimeException('relay unavailable')));
+        $component = Livewire::test('missions.steps.ai-conversation2', ['run' => $run])
+            ->set('roundIndex', 2)
+            ->set('roleReversalDone', true)
+            ->set('audioFile', UploadedFile::fake()->create('final.webm', 740, 'audio/webm'))
+            ->call('submitFinalChallenge')
+            ->assertSet('finalCheckPending', true)
+            ->assertSee('Retry check');
+        $savedPath = $component->get('finalAudioPath');
+        Storage::disk('public')->assertExists($savedPath);
+
+        $this->mock(GroqClient::class, fn ($mock) => $mock->shouldReceive('transcribe')->once()->andReturn('I wake up at seven.'));
+        $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldReceive('chat')->twice()->andReturn(
+            json_encode(['severity' => 'none', 'hint' => '']),
+            json_encode(['requirements' => ['Present Simple' => true], 'note' => 'Good work.']),
+        ));
+
+        Livewire::test('missions.steps.ai-conversation2', ['run' => $run])
+            ->assertSee('Retry check')
+            ->call('retryFinalCheck')
+            ->assertSet('finalAudioPath', $savedPath)
+            ->assertSet('finalCheckPending', false)
+            ->assertSet('checklist', ['Present Simple' => true]);
+    }
+
+    public function test_retrying_final_feedback_does_not_transcribe_the_saved_recording_twice(): void
+    {
+        $run = $this->makeRun();
+        $this->mock(GroqClient::class, fn ($mock) => $mock->shouldReceive('transcribe')->once()->andReturn('I wake up at seven.'));
+        $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldReceive('chat')->once()->andThrow(new \RuntimeException('judge unavailable')));
+
+        Livewire::test('missions.steps.ai-conversation2', ['run' => $run])
+            ->set('roundIndex', 2)
+            ->set('roleReversalDone', true)
+            ->set('audioFile', UploadedFile::fake()->create('final.webm', 740, 'audio/webm'))
+            ->call('submitFinalChallenge')
+            ->assertSet('finalTranscript', 'I wake up at seven.')
+            ->assertSet('finalCheckPending', true);
+
+        $this->mock(GroqClient::class, fn ($mock) => $mock->shouldNotReceive('transcribe'));
+        $this->mock(GeminiClient::class, fn ($mock) => $mock->shouldReceive('chat')->twice()->andReturn(
+            json_encode(['severity' => 'none', 'hint' => '']),
+            json_encode(['requirements' => ['Present Simple' => true], 'note' => 'Good work.']),
+        ));
+
+        Livewire::test('missions.steps.ai-conversation2', ['run' => $run])
+            ->call('retryFinalCheck')
+            ->assertSet('finalCheckPending', false)
+            ->assertSet('checklist', ['Present Simple' => true]);
+    }
+
     public function test_after_3_off_topic_final_challenge_attempts_an_example_can_be_revealed(): void
     {
         Storage::fake('local');
