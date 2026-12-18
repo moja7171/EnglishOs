@@ -8,6 +8,7 @@ use App\Services\GroqClient;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -104,6 +105,17 @@ class AiDiagnosticTest extends TestCase
             'size_upload' => 4200.0,
             'primary_ip' => null,
         ], AiRelayDiagnostics::transfer($stats));
+    }
+
+    public function test_a_failed_large_direct_upload_requests_a_new_health_probe(): void
+    {
+        config(['services.ai_proxy.target' => 'vps-direct']);
+        Cache::put(AiRelayDiagnostics::DIRECT_UPLOAD_PROBE_KEY, true, now()->addMinutes(15));
+        $stats = new TransferStats(new Request('POST', 'https://relay.test/', [], str_repeat('a', 750000)), null, 12, 28);
+
+        AiRelayDiagnostics::logTransfer((string) Str::uuid(), 'https://api.groq.com/openai/v1/audio/transcriptions', $stats);
+
+        $this->assertFalse(Cache::has(AiRelayDiagnostics::DIRECT_UPLOAD_PROBE_KEY));
     }
 
     public function test_whisper_probe_uses_the_selected_origin_with_tls_verification(): void

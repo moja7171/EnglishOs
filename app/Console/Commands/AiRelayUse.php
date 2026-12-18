@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Services\AiRelayDiagnostics;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * Switches which of the two AI_PROXY_URL_{VPS,LOCAL}/AI_PROXY_SECRET_{VPS,LOCAL}
@@ -89,6 +91,14 @@ class AiRelayUse extends Command
         }
 
         $this->call('config:clear');
+
+        if ($target !== null) {
+            try {
+                Cache::forget(AiRelayFailover::RECOVER_DIRECT_KEY);
+            } catch (Throwable) {
+                // A failed cache must not prevent the chosen relay from taking effect.
+            }
+        }
 
         if ($localUrl !== null) {
             $this->info("AI_PROXY_URL_LOCAL set to \"{$localUrl}\".");

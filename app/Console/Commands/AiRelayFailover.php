@@ -10,17 +10,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Switches AI_PROXY_TARGET between the two relay paths by itself: "vps" (the
- * relay VPS behind Cloudflare — the preferred, stable path) and "local" (the
- * same relay through a localhost.run tunnel — the backup). Scheduled every
- * minute from routes/console.php.
+ * Monitors the selected relay path every minute. Direct VPS routing also
+ * checks a speaking-sized upload periodically and only fails over to
+ * Cloudflare if that path can carry the full upload.
  *
  * A path is healthy when a bare POST with a body of PROBE_BODY_BYTES comes
  * back as the relay's own 401 "bad auth": no Gemini call is spent, and the
- * body is as large as the ones that used to hang on a bad route (see
- * AiDiagnosticController's body-size sweep), so a path that only fails on
- * big requests is caught too. It does not see errors from the providers
- * themselves (quota, region blocks).
+ * short probe checks connectivity. The full probe is representative of a
+ * three-minute WebM recording. Neither probe spends provider quota.
  *
  * Switching needs consecutive results so one dropped probe doesn't flip the
  * live path: the vps path must fail FAILURES_BEFORE_SWITCH runs in a row
@@ -32,6 +29,8 @@ class AiRelayFailover extends Command
 {
     private const PROBE_BODY_BYTES = 3000;
 
+    private const SPEAKING_PROBE_BODY_BYTES = 800_000;
+
     private const FAILURES_BEFORE_SWITCH = 2;
 
     private const SUCCESSES_BEFORE_RETURN = 3;
@@ -39,6 +38,12 @@ class AiRelayFailover extends Command
     private const FAILURES_KEY = 'ai-relay-failover:primary-failures';
 
     private const SUCCESSES_KEY = 'ai-relay-failover:primary-successes';
+
+    public const RECOVER_DIRECT_KEY = 'ai-relay-failover:recover-direct';
+
+    private const RECOVERY_PROBE_KEY = 'ai-relay-failover:recovery-probe';
+
+    private const OUTAGE_LOGGED_KEY = 'ai-relay-failover:direct-outage-logged';
 
     protected $signature = 'ai:relay-failover';
 
@@ -49,22 +54,15 @@ class AiRelayFailover extends Command
         $primaryUrl = (string) config('services.ai_proxy.slots.vps.url');
         $backupUrl = (string) config('services.ai_proxy.slots.local.url');
 
-        if (config('services.ai_proxy.target') === 'vps-direct') {
-            $origin = (new AiRelayDiagnostics)->originOptions($primaryUrl);
+        $target = config('services.ai_proxy.target');
 
-            if ($origin !== null && $this->relayAnswers($primaryUrl, $origin)) {
-                Cache::forget(self::FAILURES_KEY);
+        if ($target === 'vps-direct') {
+            $this->handleOnDirect($primaryUrl);
 
-                return self::SUCCESS;
-            }
+            return self::SUCCESS;
+        }
 
-            $failures = (int) Cache::get(self::FAILURES_KEY, 0) + 1;
-            Cache::put(self::FAILURES_KEY, $failures, now()->addHour());
-
-            if ($primaryUrl !== '' && $failures >= self::FAILURES_BEFORE_SWITCH && $this->relayAnswers($primaryUrl)) {
-                $this->switchTo('vps', 'the direct VPS path failed and the Cloudflare path answers');
-            }
-
+        if ($target === 'vps' && Cache::get(self::RECOVER_DIRECT_KEY) && $this->recoverDirect($primaryUrl)) {
             return self::SUCCESS;
         }
 
@@ -83,6 +81,55 @@ class AiRelayFailover extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function handleOnDirect(string $primaryUrl): void
+    {
+        $origin = (new AiRelayDiagnostics)->originOptions($primaryUrl);
+        $failures = (int) Cache::get(self::FAILURES_KEY, 0);
+        $fullProbe = $failures > 0 || Cache::add(AiRelayDiagnostics::DIRECT_UPLOAD_PROBE_KEY, true, now()->addMinutes(15));
+
+        if ($origin !== null && $this->relayAnswers($primaryUrl, $origin, $fullProbe ? self::SPEAKING_PROBE_BODY_BYTES : self::PROBE_BODY_BYTES)) {
+            Cache::forget(self::FAILURES_KEY);
+            Cache::forget(self::OUTAGE_LOGGED_KEY);
+
+            return;
+        }
+
+        $failures++;
+        Cache::put(self::FAILURES_KEY, $failures, now()->addHour());
+
+        if ($failures < self::FAILURES_BEFORE_SWITCH) {
+            return;
+        }
+
+        if ($primaryUrl !== '' && $this->relayAnswers($primaryUrl, [], self::SPEAKING_PROBE_BODY_BYTES)) {
+            if ($this->switchTo('vps', 'the direct VPS path failed and Cloudflare accepted a speaking-sized upload')) {
+                Cache::forever(self::RECOVER_DIRECT_KEY, true);
+                Cache::put(self::RECOVERY_PROBE_KEY, true, now()->addMinutes(5));
+            }
+
+            return;
+        }
+
+        if (Cache::add(self::OUTAGE_LOGGED_KEY, true, now()->addMinutes(15))) {
+            Log::error('AiRelayFailover: neither direct VPS nor Cloudflare accepted a speaking-sized upload.');
+        }
+    }
+
+    private function recoverDirect(string $primaryUrl): bool
+    {
+        $origin = (new AiRelayDiagnostics)->originOptions($primaryUrl);
+
+        if ($origin === null || ! Cache::add(self::RECOVERY_PROBE_KEY, true, now()->addMinutes(5))) {
+            return false;
+        }
+
+        if (! $this->relayAnswers($primaryUrl, $origin, self::SPEAKING_PROBE_BODY_BYTES)) {
+            return false;
+        }
+
+        return $this->switchTo('vps-direct', 'the direct VPS path accepted a speaking-sized upload again');
     }
 
     private function handleOnPrimary(bool $primaryHealthy, string $backupUrl): void
@@ -139,23 +186,27 @@ class AiRelayFailover extends Command
         $this->info("The vps relay path is healthy again ({$successes}/".self::SUCCESSES_BEFORE_RETURN.') — waiting before moving back.');
     }
 
-    private function switchTo(string $target, string $reason): void
+    private function switchTo(string $target, string $reason): bool
     {
+        if ($this->call('ai:relay-use', ['target' => $target]) !== self::SUCCESS) {
+            return false;
+        }
+
         Cache::forget(self::FAILURES_KEY);
         Cache::forget(self::SUCCESSES_KEY);
 
-        $this->call('ai:relay-use', ['target' => $target]);
-
         Log::error("AiRelayFailover: switched AI_PROXY_TARGET to \"{$target}\" — {$reason}.");
+
+        return true;
     }
 
-    private function relayAnswers(string $relayUrl, array $options = []): bool
+    private function relayAnswers(string $relayUrl, array $options = [], int $bytes = self::PROBE_BODY_BYTES): bool
     {
         try {
             $response = Http::connectTimeout(3)
                 ->withOptions($options)
                 ->timeout(6)
-                ->withBody(str_repeat('a', self::PROBE_BODY_BYTES), 'text/plain')
+                ->withBody(str_repeat('a', $bytes), $bytes === self::PROBE_BODY_BYTES ? 'text/plain' : 'application/octet-stream')
                 ->post($relayUrl);
         } catch (ConnectionException) {
             return false;

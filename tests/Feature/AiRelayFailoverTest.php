@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\AiRelayFailover;
 use App\Console\Commands\AiRelayUse;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -175,5 +176,55 @@ class AiRelayFailoverTest extends TestCase
         $this->assertSame('vps-direct', $this->envTarget());
         $this->artisan('ai:relay-failover')->assertExitCode(0);
         $this->assertSame('vps', $this->envTarget());
+    }
+
+    public function test_direct_vps_periodically_checks_a_three_minute_upload(): void
+    {
+        $this->useTarget('vps-direct');
+        Http::fake(['relay.example*' => Http::response('bad auth', 401)]);
+
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->travel(16)->minutes();
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+
+        $this->assertSame([800000, 3000, 800000], Http::recorded()->map(fn (array $pair): int => strlen($pair[0]->body()))->all());
+    }
+
+    public function test_direct_does_not_switch_to_cloudflare_when_only_small_uploads_work(): void
+    {
+        $this->useTarget('vps-direct');
+        Http::fake(fn ($request, $options) => isset($options['curl'][CURLOPT_RESOLVE]) || strlen($request->body()) > 3000
+            ? Http::response('', 502)
+            : Http::response('bad auth', 401));
+
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+
+        $this->assertSame('vps-direct', $this->envTarget());
+        $this->assertSame([800000, 800000, 800000], Http::recorded()->map(fn (array $pair): int => strlen($pair[0]->body()))->all());
+    }
+
+    public function test_an_automatic_cloudflare_fallback_returns_to_direct_when_full_uploads_recover(): void
+    {
+        $this->useTarget('vps-direct');
+        config(['services.ai_proxy.slots.local.url' => null]);
+        $directAvailable = false;
+        Http::fake(function ($request, $options) use (&$directAvailable) {
+            return isset($options['curl'][CURLOPT_RESOLVE]) && ! $directAvailable
+                ? Http::response('', 502)
+                : Http::response('bad auth', 401);
+        });
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->assertSame('vps', $this->envTarget());
+
+        $this->useTarget('vps');
+        $this->travel(6)->minutes();
+        $directAvailable = true;
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+
+        $this->assertSame('vps-direct', $this->envTarget());
+        $this->assertFalse(Cache::has(AiRelayFailover::RECOVER_DIRECT_KEY));
     }
 }

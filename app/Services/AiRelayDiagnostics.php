@@ -5,6 +5,7 @@ namespace App\Services;
 use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -12,6 +13,8 @@ use Throwable;
 
 class AiRelayDiagnostics
 {
+    public const DIRECT_UPLOAD_PROBE_KEY = 'ai-relay-failover:direct-upload-probe';
+
     /** @return array<string, mixed> */
     public static function transfer(TransferStats $stats): array
     {
@@ -42,6 +45,12 @@ class AiRelayDiagnostics
                 'relay' => $stats->getEffectiveUri()->getHost(),
                 ...self::transfer($stats),
             ]);
+
+            if (config('services.ai_proxy.target') === 'vps-direct'
+                && ! $stats->hasResponse()
+                && ($stats->getRequest()->getBody()->getSize() ?? 0) >= 100000) {
+                Cache::forget(self::DIRECT_UPLOAD_PROBE_KEY);
+            }
         } catch (Throwable) {
             // Diagnostics must not interrupt provider requests.
         }
