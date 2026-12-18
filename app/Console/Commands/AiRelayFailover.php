@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AiRelayDiagnostics;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -47,6 +48,25 @@ class AiRelayFailover extends Command
     {
         $primaryUrl = (string) config('services.ai_proxy.slots.vps.url');
         $backupUrl = (string) config('services.ai_proxy.slots.local.url');
+
+        if (config('services.ai_proxy.target') === 'vps-direct') {
+            $origin = (new AiRelayDiagnostics)->originOptions($primaryUrl);
+
+            if ($origin !== null && $this->relayAnswers($primaryUrl, $origin)) {
+                Cache::forget(self::FAILURES_KEY);
+
+                return self::SUCCESS;
+            }
+
+            $failures = (int) Cache::get(self::FAILURES_KEY, 0) + 1;
+            Cache::put(self::FAILURES_KEY, $failures, now()->addHour());
+
+            if ($primaryUrl !== '' && $failures >= self::FAILURES_BEFORE_SWITCH && $this->relayAnswers($primaryUrl)) {
+                $this->switchTo('vps', 'the direct VPS path failed and the Cloudflare path answers');
+            }
+
+            return self::SUCCESS;
+        }
 
         if ($primaryUrl === '' || $backupUrl === '') {
             $this->info('Both relay slots need a URL for failover — nothing to do.');
@@ -129,10 +149,11 @@ class AiRelayFailover extends Command
         Log::error("AiRelayFailover: switched AI_PROXY_TARGET to \"{$target}\" — {$reason}.");
     }
 
-    private function relayAnswers(string $relayUrl): bool
+    private function relayAnswers(string $relayUrl, array $options = []): bool
     {
         try {
             $response = Http::connectTimeout(3)
+                ->withOptions($options)
                 ->timeout(6)
                 ->withBody(str_repeat('a', self::PROBE_BODY_BYTES), 'text/plain')
                 ->post($relayUrl);

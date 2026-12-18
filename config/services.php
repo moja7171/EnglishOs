@@ -153,7 +153,8 @@ return [
     // with no SSH/terminal. Both slots empty by default: every call
     // connects directly, same as before this existed.
     'ai_proxy' => (static function (): array {
-        $target = env('AI_PROXY_TARGET', 'vps') === 'local' ? 'local' : 'vps';
+        $target = env('AI_PROXY_TARGET', 'vps');
+        $target = in_array($target, ['local', 'vps-direct'], true) ? $target : 'vps';
 
         return [
             'target' => $target,
@@ -166,6 +167,8 @@ return [
             // config:cache has run.
             'configured' => [
                 'vps' => env('AI_PROXY_URL_VPS') !== null && env('AI_PROXY_URL_VPS') !== '',
+                'vps-direct' => env('AI_PROXY_URL_VPS') !== null && env('AI_PROXY_URL_VPS') !== ''
+                    && filter_var(env('AI_PROXY_VPS_ORIGIN_IP', '82.115.21.133'), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false,
                 'local' => env('AI_PROXY_URL_LOCAL') !== null && env('AI_PROXY_URL_LOCAL') !== '',
             ],
             // Both slots' raw values regardless of which one is live, for

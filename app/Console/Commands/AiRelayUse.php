@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AiRelayDiagnostics;
 use Illuminate\Console\Command;
 
 /**
@@ -31,7 +32,7 @@ class AiRelayUse extends Command
     public const TUNNEL_URL_PATTERN = '#^https://[a-z0-9-]+\.lhr\.life$#';
 
     protected $signature = 'ai:relay-use
-        {target? : "vps" or "local" — omit to just show the current target}
+        {target? : "vps", "vps-direct" or "local" — omit to just show the current target}
         {--local-url= : Also set AI_PROXY_URL_LOCAL to this https://<id>.lhr.life tunnel URL}';
 
     protected $description = 'Switches the active AI proxy relay (vps/local) by rewriting AI_PROXY_TARGET in .env';
@@ -50,8 +51,14 @@ class AiRelayUse extends Command
         $target = $this->argument('target');
         $localUrl = $this->option('local-url');
 
-        if ($target !== null && ! in_array($target, ['vps', 'local'], true)) {
-            $this->error("Target must be \"vps\" or \"local\", got \"{$target}\".");
+        if ($target !== null && ! in_array($target, ['vps', 'vps-direct', 'local'], true)) {
+            $this->error("Target must be \"vps\" or \"local\" or \"vps-direct\", got \"{$target}\".");
+
+            return self::FAILURE;
+        }
+
+        if ($target === 'vps-direct' && (new AiRelayDiagnostics)->originOptions((string) config('services.ai_proxy.slots.vps.url')) === null) {
+            $this->error('Configure the HTTPS VPS URL and valid origin IP first.');
 
             return self::FAILURE;
         }

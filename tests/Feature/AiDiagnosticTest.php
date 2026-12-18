@@ -106,6 +106,31 @@ class AiDiagnosticTest extends TestCase
         ], AiRelayDiagnostics::transfer($stats));
     }
 
+    public function test_whisper_probe_uses_the_selected_origin_with_tls_verification(): void
+    {
+        config([
+            'services.ai_proxy.slots.vps.url' => 'https://relay.test/',
+            'services.ai_proxy.slots.vps.secret' => 'test-relay-secret',
+            'services.groq.key' => 'test-groq-secret',
+            'services.groq.whisper_models' => ['whisper-large-v3-turbo'],
+        ]);
+        Http::preventStrayRequests();
+        Http::fake(function ($request, $options) {
+            $this->assertSame(['relay.test:443:82.115.21.133'], $options['curl'][CURLOPT_RESOLVE]);
+            $this->assertNotFalse($options['verify'] ?? true);
+            $this->assertTrue($request->hasHeader('X-Relay-Auth', 'test-relay-secret'));
+
+            return Http::response(['text' => '']);
+        });
+
+        $this->get('/_diag/ai?only=whisper-probe&via=vps-direct&token=diag-token')
+            ->assertOk()
+            ->assertSee('128044 bytes', false)
+            ->assertSee('OK — Whisper returned', false)
+            ->assertDontSee('test-groq-secret', false);
+        Http::assertSentCount(1);
+    }
+
     public function test_whisper_report_shows_the_connection_and_http_failures_without_raw_payloads(): void
     {
         $logPath = sys_get_temp_dir().'/whisper-test-'.Str::uuid();

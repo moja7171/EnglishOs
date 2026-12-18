@@ -63,6 +63,15 @@ class AiRelayUseTest extends TestCase
         $this->assertStringNotContainsString('AI_PROXY_TARGET=vps', $contents);
     }
 
+    public function test_direct_vps_can_be_selected_with_a_configured_https_origin(): void
+    {
+        config(['services.ai_proxy.slots.vps.url' => 'https://relay.example/']);
+
+        $this->artisan('ai:relay-use', ['target' => 'vps-direct'])->assertExitCode(0);
+
+        $this->assertStringContainsString('AI_PROXY_TARGET=vps-direct', file_get_contents($this->envPath));
+    }
+
     public function test_switching_appends_the_target_line_when_it_was_missing(): void
     {
         file_put_contents($this->envPath, "APP_NAME=Test\n");

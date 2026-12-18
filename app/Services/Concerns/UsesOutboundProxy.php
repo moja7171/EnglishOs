@@ -29,12 +29,15 @@ trait UsesOutboundProxy
         }
 
         $trace ??= (string) Str::uuid();
+        $options = config('services.ai_proxy.target') === 'vps-direct'
+            ? ((new AiRelayDiagnostics)->originOptions($relayUrl) ?? [])
+            : [];
 
         return $request->withHeaders([
             'X-Relay-Url' => $realUrl,
             'X-Relay-Auth' => (string) config('services.ai_proxy.secret'),
             'X-Relay-Trace' => $trace,
-        ])->withOptions([
+        ])->withOptions($options + [
             'on_stats' => fn (TransferStats $stats) => AiRelayDiagnostics::logTransfer($trace, $realUrl, $stats),
         ]);
     }

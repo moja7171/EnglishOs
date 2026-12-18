@@ -77,11 +77,12 @@ class AiRelayDiagnostics
             'relay_large_http2' => [$url, 100000, 2.0, [], null],
         ];
 
+        $originProbes = [];
         $origin = $this->originOptions($primary);
 
         if ($origin !== null) {
-            $probes['origin_small'] = [$primary, 3000, 1.1, $origin, null];
-            $probes['origin_large'] = [$primary, 100000, 1.1, $origin, null];
+            $originProbes['origin_small'] = [$primary, 3000, 1.1, $origin, null];
+            $originProbes['origin_large'] = [$primary, 100000, 1.1, $origin, null];
         } else {
             $lines[] = 'Direct VPS probe unavailable (origin IP or HTTPS relay not configured).';
         }
@@ -98,10 +99,48 @@ class AiRelayDiagnostics
 
         $timings = [];
         $traceIds = [];
-        $responses = Http::pool(function (Pool $pool) use ($probes, $secret, &$timings, &$traceIds): void {
+        $responses = $this->runProbes($probes, $secret, $timings, $traceIds);
+
+        // CURLOPT_RESOLVE modifies libcurl's shared DNS cache inside a pool.
+        // Separate handlers keep origin resolution out of the Cloudflare probes.
+        if ($originProbes !== []) {
+            $responses += $this->runProbes($originProbes, $secret, $timings, $traceIds);
+        }
+
+        foreach ($probes + $originProbes as $name => [, $bytes]) {
+            $response = $responses[$name] ?? null;
+            preg_match('/\bcURL error (\d{1,3}):/i', $response instanceof Throwable ? $response->getMessage() : '', $curl);
+            $lines[] = $name.': '.json_encode([
+                'trace_id' => $traceIds[$name],
+                'expected_upload_bytes' => $bytes,
+                'http_status' => $response instanceof Response ? $response->status() : null,
+                'relay_bad_auth' => $response instanceof Response && $response->status() === 401 && trim($response->body()) === 'bad auth',
+                'response_is_json' => $response instanceof Response && str_contains(strtolower($response->header('Content-Type')), 'json'),
+                'error_class' => $response instanceof Throwable ? $response::class : null,
+                'curl_errno' => isset($curl[1]) ? (int) $curl[1] : null,
+                ...($timings[$name] ?? []),
+            ], JSON_UNESCAPED_SLASHES);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  array<string, array>  $probes
+     * @param  array<string, array>  $timings
+     * @param  array<string, string>  $traceIds
+     * @return array<string, Response|Throwable>
+     */
+    private function runProbes(array $probes, string $secret, array &$timings, array &$traceIds): array
+    {
+        return Http::pool(function (Pool $pool) use ($probes, $secret, &$timings, &$traceIds): void {
             foreach ($probes as $name => [$endpoint, $bytes, $version, $options, $target]) {
                 $trace = (string) Str::uuid();
                 $traceIds[$name] = $trace;
+                if (defined('CURLOPT_FRESH_CONNECT')) {
+                    $options['curl'][CURLOPT_FRESH_CONNECT] = true;
+                    $options['curl'][CURLOPT_FORBID_REUSE] = true;
+                }
                 $request = $pool->as($name)->connectTimeout(3)->timeout(9)
                     ->withHeaders(['X-Relay-Trace' => $trace])
                     ->withOptions($options + [
@@ -119,23 +158,6 @@ class AiRelayDiagnostics
                 }
             }
         });
-
-        foreach ($probes as $name => [, $bytes]) {
-            $response = $responses[$name] ?? null;
-            preg_match('/\bcURL error (\d{1,3}):/i', $response instanceof Throwable ? $response->getMessage() : '', $curl);
-            $lines[] = $name.': '.json_encode([
-                'trace_id' => $traceIds[$name],
-                'expected_upload_bytes' => $bytes,
-                'http_status' => $response instanceof Response ? $response->status() : null,
-                'relay_bad_auth' => $response instanceof Response && $response->status() === 401 && trim($response->body()) === 'bad auth',
-                'response_is_json' => $response instanceof Response && str_contains(strtolower($response->header('Content-Type')), 'json'),
-                'error_class' => $response instanceof Throwable ? $response::class : null,
-                'curl_errno' => isset($curl[1]) ? (int) $curl[1] : null,
-                ...($timings[$name] ?? []),
-            ], JSON_UNESCAPED_SLASHES);
-        }
-
-        return $lines;
     }
 
     /** @return array<string, mixed>|null */

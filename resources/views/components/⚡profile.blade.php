@@ -231,7 +231,7 @@ new class extends Component
     {
         abort_unless(auth()->user()->is_admin, 403);
 
-        if (! in_array($target, ['vps', 'local'], true)) {
+        if (! in_array($target, ['vps', 'vps-direct', 'local'], true)) {
             return;
         }
 
@@ -790,12 +790,12 @@ new class extends Component
             </div>
 
             <div class="space-y-2">
-                @foreach (['vps' => 'VPS', 'local' => 'This laptop'] as $key => $label)
+                @foreach (['vps' => 'VPS through Cloudflare', 'vps-direct' => 'VPS direct', 'local' => 'Backup tunnel'] as $key => $label)
                     <div class="flex items-center justify-between gap-3 rounded-lg border border-line p-3 dark:border-line-dark">
                         <div>
                             <p class="text-sm font-semibold text-ink dark:text-ink-dark">{{ $label }}</p>
                             <p class="mt-0.5 text-xs text-ink-faint dark:text-ink-faint-dark">
-                                {{ $relayConfigured[$key] ? 'Configured' : 'No URL set for this slot yet' }}
+                                {{ ($relayConfigured[$key] ?? false) ? 'Configured' : 'No URL set for this slot yet' }}
                             </p>
                         </div>
 
