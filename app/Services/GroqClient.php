@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AiUsageLog;
 use App\Services\Concerns\UsesOutboundProxy;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -537,6 +538,7 @@ class GroqClient
         $url = 'https://api.groq.com/openai/v1/audio/transcriptions';
 
         $startedAt = hrtime(true);
+        $relayTrace = config('services.ai_proxy.url') ? (string) Str::uuid() : null;
         $response = null;
         $error = null;
 
@@ -544,6 +546,7 @@ class GroqClient
             $response = $this->withOutboundProxy(
                 Http::withToken($apiKey)->timeout($timeoutSeconds),
                 $url,
+                $relayTrace,
             )
                 ->attach('file', $fileBody, $filename)
                 ->post($this->outboundUrl($url), $payload);
@@ -555,7 +558,7 @@ class GroqClient
             throw $e;
         } finally {
             try {
-                $diagnostics->attempt($apiKey, $keySource, $model, $timeoutSeconds, $startedAt, $response, $error, $error === null ? null : $this->chain->classify($error)['kind']);
+                $diagnostics->attempt($apiKey, $keySource, $model, $timeoutSeconds, $startedAt, $response, $error, $error === null ? null : $this->chain->classify($error)['kind'], $relayTrace);
             } catch (Throwable) {
                 // A failed observation must not mask the provider response.
             }

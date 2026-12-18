@@ -53,7 +53,7 @@ class GroqWhisperDiagnostics
         ];
     }
 
-    public function attempt(string $apiKey, string $keySource, string $model, int $timeout, int $startedAt, ?Response $response, ?Throwable $error, ?string $kind): void
+    public function attempt(string $apiKey, string $keySource, string $model, int $timeout, int $startedAt, ?Response $response, ?Throwable $error, ?string $kind, ?string $relayTrace): void
     {
         $headers = [];
         $secrets = array_filter([
@@ -83,6 +83,7 @@ class GroqWhisperDiagnostics
         $this->attempts[] = [
             'key_source' => $keySource,
             'model' => $model,
+            'relay_trace_id' => $relayTrace,
             'timeout_seconds' => $timeout,
             'elapsed_ms' => (int) round((hrtime(true) - $startedAt) / 1e6),
             'http_status' => $response?->status(),

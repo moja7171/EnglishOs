@@ -97,6 +97,17 @@ new class extends Component
             </a>
         </section>
 
+        <section class="card flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+                <h2 class="text-sm font-semibold text-ink dark:text-ink-dark">AI relay network diagnostics</h2>
+                <p class="{{ $hint }}">Cloudflare, VPS and provider connectivity (up to 10 seconds).</p>
+            </div>
+            <a href="{{ route('admin.diagnostics.relay.download') }}" download class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-semibold text-ink-soft transition-colors hover:bg-surface-sunken dark:border-line-dark dark:text-ink-soft-dark dark:hover:bg-surface-sunken-dark">
+                @svg('heroicon-o-arrow-down-tray', 'h-4 w-4')
+                Download network report
+            </a>
+        </section>
+
         <section class="space-y-3">
             <p class="{{ $sectionTitle }}">Active users <span class="font-normal normal-case">· opened the app</span></p>
             <div class="grid grid-cols-3 gap-3">

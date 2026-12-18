@@ -2,7 +2,10 @@
 
 namespace App\Services\Concerns;
 
+use App\Services\AiRelayDiagnostics;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Str;
 
 /**
  * Routes an outbound Http call through services.ai_proxy.url when it's
@@ -17,7 +20,7 @@ use Illuminate\Http\Client\PendingRequest;
  */
 trait UsesOutboundProxy
 {
-    protected function withOutboundProxy(PendingRequest $request, string $realUrl): PendingRequest
+    protected function withOutboundProxy(PendingRequest $request, string $realUrl, ?string $trace = null): PendingRequest
     {
         $relayUrl = (string) config('services.ai_proxy.url');
 
@@ -25,9 +28,14 @@ trait UsesOutboundProxy
             return $request;
         }
 
+        $trace ??= (string) Str::uuid();
+
         return $request->withHeaders([
             'X-Relay-Url' => $realUrl,
             'X-Relay-Auth' => (string) config('services.ai_proxy.secret'),
+            'X-Relay-Trace' => $trace,
+        ])->withOptions([
+            'on_stats' => fn (TransferStats $stats) => AiRelayDiagnostics::logTransfer($trace, $realUrl, $stats),
         ]);
     }
 

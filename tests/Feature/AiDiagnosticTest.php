@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Services\AiModelChain;
+use App\Services\AiRelayDiagnostics;
 use App\Services\GroqClient;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -52,6 +55,57 @@ class AiDiagnosticTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_relay_report_compares_upload_sizes_and_provider_paths_without_disclosing_secrets(): void
+    {
+        config(['services.ai_proxy.slots.vps.url' => 'https://relay.test/']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'relay.test/*' => fn ($request) => strlen($request->body()) === 100000
+                ? Http::failedConnection('cURL error 28: private transport message')
+                : Http::response('bad auth', 401),
+        ]);
+
+        $this->get('/_diag/ai?only=relay')->assertNotFound();
+        $this->get('/_diag/ai?only=relay&token=diag-token')
+            ->assertOk()
+            ->assertSee('relay_small_http1:', false)
+            ->assertSee('relay_large_http1:', false)
+            ->assertSee('relay_large_http2:', false)
+            ->assertSee('origin_large:', false)
+            ->assertSee('Groq:', false)
+            ->assertSee('Gemini:', false)
+            ->assertSee('Pexels:', false)
+            ->assertSee('"relay_bad_auth":true', false)
+            ->assertSee('ConnectionException', false)
+            ->assertDontSee('private transport message', false)
+            ->assertDontSee('secret-relay-value', false);
+
+        Http::assertSent(fn ($request) => $request->hasHeader('X-Relay-Url', 'https://api.groq.com/openai/v1/models')
+            && $request->hasHeader('X-Relay-Trace')
+            && ! $request->hasHeader('Authorization'));
+    }
+
+    public function test_transfer_statistics_include_upload_progress_without_request_content(): void
+    {
+        $stats = new TransferStats(new Request('POST', 'https://relay.test/?token=private', [], 'private body'), null, 12, 28, [
+            'size_upload' => 4200,
+            'appconnect_time' => 0.3,
+            'starttransfer_time' => 0,
+            'total_time' => 12,
+            'url' => 'https://relay.test/?token=private',
+        ]);
+
+        $this->assertSame([
+            'http_status' => null,
+            'curl_errno' => 28,
+            'appconnect_time' => 0.3,
+            'starttransfer_time' => 0.0,
+            'total_time' => 12.0,
+            'size_upload' => 4200.0,
+            'primary_ip' => null,
+        ], AiRelayDiagnostics::transfer($stats));
+    }
+
     public function test_whisper_report_shows_the_connection_and_http_failures_without_raw_payloads(): void
     {
         $logPath = sys_get_temp_dir().'/whisper-test-'.Str::uuid();
@@ -93,6 +147,7 @@ class AiDiagnosticTest extends TestCase
                 ->assertSee('"model":"whisper-large-v3-turbo"', false)
                 ->assertSee('"curl_errno":28', false)
                 ->assertSee('"model":"whisper-large-v3"', false)
+                ->assertSee('"relay_trace_id":"'.Http::recorded()->last()[0]->header('X-Relay-Trace')[0].'"', false)
                 ->assertSee('"http_status":400', false)
                 ->assertSee('"stop_reason":"bad_request"', false)
                 ->assertSee('"provider_error_type":"invalid_request_error"', false)

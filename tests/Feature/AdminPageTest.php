@@ -48,6 +48,7 @@ class AdminPageTest extends TestCase
             'admin page' => ['admin.index'],
             'one learner' => ['admin.users.show'],
             'Whisper diagnostics download' => ['admin.diagnostics.whisper.download'],
+            'AI relay diagnostics download' => ['admin.diagnostics.relay.download'],
         ];
     }
 
@@ -75,7 +76,8 @@ class AdminPageTest extends TestCase
             ->assertOk()
             ->assertSee('Active users')
             ->assertSee('Needs attention')
-            ->assertSee(route('admin.diagnostics.whisper.download'));
+            ->assertSee(route('admin.diagnostics.whisper.download'))
+            ->assertSee(route('admin.diagnostics.relay.download'));
 
         Livewire::actingAs($admin)->test('profile')->assertSee(route('admin.index'));
     }
@@ -112,6 +114,25 @@ class AdminPageTest extends TestCase
         } finally {
             @unlink($datedLog);
         }
+    }
+
+    public function test_an_admin_can_download_the_live_relay_network_report(): void
+    {
+        config([
+            'services.ai_proxy.url' => 'https://relay.test/',
+            'services.ai_proxy.slots.vps.url' => 'https://relay.test/',
+            'services.ai_proxy.secret' => 'test-only-relay-secret',
+            'services.diagnostics.token' => '',
+        ]);
+        Http::preventStrayRequests();
+        Http::fake(['relay.test/*' => Http::response('bad auth', 401)]);
+
+        $this->actingAs($this->admin())->get(route('admin.diagnostics.relay.download'))
+            ->assertDownload('ai-relay-diagnostics-'.now()->toDateString().'.txt')
+            ->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSee('relay_large_http1:', false)
+            ->assertSee('origin_large:', false)
+            ->assertDontSee('test-only-relay-secret', false);
     }
 
     public function test_the_admin_link_is_hidden_from_learners(): void
