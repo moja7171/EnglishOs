@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\AiModelChain;
+use App\Services\AiRelayDiagnostics;
 use App\Services\GeminiClient;
 use App\Services\GroqClient;
 use App\Services\GroqWhisperDiagnostics;
@@ -30,6 +31,10 @@ class AiDiagnosticController extends Controller
 
         if ($request->query('only') === 'whisper') {
             return $this->whisperReport();
+        }
+
+        if ($request->query('only') === 'relay') {
+            return $this->relayReport();
         }
 
         $lines = [
@@ -92,6 +97,20 @@ class AiDiagnosticController extends Controller
             'Content-Disposition',
             'attachment; filename="groq-whisper-diagnostics-'.now()->toDateString().'.txt"',
         );
+    }
+
+    public function downloadRelayReport(): Response
+    {
+        return $this->relayReport()->header('Content-Disposition', 'attachment; filename="ai-relay-diagnostics-'.now()->toDateString().'.txt"');
+    }
+
+    private function relayReport(): Response
+    {
+        return response($this->redact(implode("\n", (new AiRelayDiagnostics)->report())), 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Cache-Control' => 'no-store, private',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
     }
 
     private function whisperReport(bool $failuresOnly = false): Response
@@ -366,21 +385,25 @@ class AiDiagnosticController extends Controller
     private function probeVpsBigBodies(): array
     {
         $lines = [];
+        $url = (string) config('services.ai_proxy.slots.vps.url');
+        $options = (new AiRelayDiagnostics)->originOptions($url);
 
-        foreach (['http://64.226.95.102/', 'https://64.226.95.102/'] as $url) {
-            foreach ([3000, 8000] as $bytes) {
-                $lines[] = "body ~{$bytes} bytes to {$url}:";
+        if ($options === null) {
+            return ['Direct origin probe unavailable.'];
+        }
 
-                foreach ($this->timed(function () use ($bytes, $url): string {
-                    $response = Http::withoutVerifying()
-                        ->withOptions(['allow_redirects' => false])
-                        ->timeout(8)
-                        ->post($url, ['pad' => str_repeat('hello ', intdiv($bytes, 6))]);
+        foreach ([3000, 8000] as $bytes) {
+            $lines[] = "body ~{$bytes} bytes to current VPS origin:";
 
-                    return 'HTTP '.$response->status();
-                }) as $line) {
-                    $lines[] = '  '.$line;
-                }
+            foreach ($this->timed(function () use ($bytes, $url, $options): string {
+                $response = Http::withOptions($options + ['allow_redirects' => false])
+                    ->timeout(8)
+                    ->withBody(str_repeat('a', $bytes), 'application/octet-stream')
+                    ->post($url);
+
+                return 'HTTP '.$response->status();
+            }) as $line) {
+                $lines[] = '  '.$line;
             }
         }
 

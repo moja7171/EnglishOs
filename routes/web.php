@@ -236,6 +236,9 @@ Route::middleware(['auth', 'session.absolute_timeout', 'ai_keys.saved'])->group(
 
         Route::get('/diagnostics/whisper', [AiDiagnosticController::class, 'downloadWhisperReport'])
             ->name('diagnostics.whisper.download');
+        Route::get('/diagnostics/relay', [AiDiagnosticController::class, 'downloadRelayReport'])
+            ->middleware('throttle:6,1')
+            ->name('diagnostics.relay.download');
     });
 
     Route::get('/friends', function () {

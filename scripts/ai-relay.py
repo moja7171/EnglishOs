@@ -38,8 +38,11 @@ and set on the server:
     AI_PROXY_SECRET=<the same RELAY_SECRET>
 """
 import os
+import json
 import re
 import sys
+import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
@@ -59,6 +62,7 @@ ALLOWED_HOSTS = {
     # The tap-a-word dictionary: English meanings, and Persian translation.
     "en.wiktionary.org",
     "api.mymemory.translated.net",
+    "api.dictionaryapi.dev",
 }
 
 TUNNEL_LOG = os.environ.get("TUNNEL_LOG")
@@ -90,16 +94,32 @@ HOP_BY_HOP = {
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
+    def _trace(self, stage, **details):
+        if self.trace_id is not None:
+            print("relay_trace " + json.dumps({
+                "trace_id": self.trace_id,
+                "stage": stage,
+                "elapsed_ms": round((time.monotonic() - self.started_at) * 1000),
+                **details,
+            }), file=sys.stderr, flush=True)
+
     def _relay(self):
+        self.started_at = time.monotonic()
+        auth = self.headers.get("X-Relay-Auth", "")
+        trace = self.headers.get("X-Relay-Trace", "")
+        self.trace_id = trace if re.fullmatch(r"[a-f0-9-]{36}", trace) else (
+            str(uuid.uuid4()) if auth == RELAY_SECRET and self.headers.get("X-Relay-Url") else None
+        )
         # Read the body before any early response (bad auth, disallowed host):
         # this is HTTP/1.1 keep-alive, so an unread body would be parsed as
         # the start of the NEXT request on the same connection and break it
         # with a 501 — which a big unauthenticated health-check POST did to
         # real requests queued behind it.
         length = int(self.headers.get("Content-Length", 0))
+        self._trace("headers_received", method=self.command, expected_bytes=length)
         body = self.rfile.read(length) if length else None
+        self._trace("body_received", audio_or_request_bytes=len(body or b""))
 
-        auth = self.headers.get("X-Relay-Auth", "")
         target = self.headers.get("X-Relay-Url", "")
 
         if auth != RELAY_SECRET:
@@ -131,17 +151,21 @@ class Handler(BaseHTTPRequestHandler):
             fwd_headers["Accept-Encoding"] = "identity"
 
         try:
+            self._trace("upstream_started", provider=parsed.hostname)
             resp = requests.request(
                 self.command, target, headers=fwd_headers, data=body,
                 timeout=30, allow_redirects=False, stream=True,
             )
+            self._trace("upstream_headers", status=resp.status_code)
             # Raw, still-encoded bytes. Reading resp.content instead decodes
             # only gzip/deflate: a client that advertises br/zstd (PHP's cURL
             # does) got Groq's brotli bytes back with Content-Encoding
             # stripped — unreadable garbage, which silently turned every
             # Whisper transcription into "no text".
             content = resp.raw.read(decode_content=False)
+            self._trace("upstream_body", response_bytes=len(content))
         except (requests.RequestException, Urllib3Error) as e:
+            self._trace("upstream_error", error_class=type(e).__name__)
             self._respond(502, f"relay fetch failed: {e}".encode())
             return
 
@@ -154,12 +178,18 @@ class Handler(BaseHTTPRequestHandler):
         self._respond(resp.status_code, content, out_headers)
 
     def _respond(self, status, body, headers=None):
+        self._trace("response_started", status=status)
         self.send_response(status)
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except OSError as error:
+            self._trace("response_write_error", error_class=type(error).__name__)
+            raise
+        self._trace("response_written", status=status)
 
     def do_GET(self):
         self._relay()

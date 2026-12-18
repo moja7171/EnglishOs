@@ -157,6 +157,7 @@ return [
 
         return [
             'target' => $target,
+            'vps_origin_ip' => env('AI_PROXY_VPS_ORIGIN_IP', '82.115.21.133'),
             'url' => $target === 'local' ? env('AI_PROXY_URL_LOCAL') : env('AI_PROXY_URL_VPS'),
             'secret' => $target === 'local' ? env('AI_PROXY_SECRET_LOCAL') : env('AI_PROXY_SECRET_VPS'),
             // Whether each slot has a URL set, for the profile page's
