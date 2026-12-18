@@ -224,9 +224,9 @@ class GroqClient
      *
      * @return array{text: string, duration: float}
      */
-    public function transcribeWithDuration(string $audioPath): array
+    public function transcribeWithDuration(string $audioPath, string $source = 'whisper'): array
     {
-        return $this->request($audioPath, verbose: true);
+        return $this->request($audioPath, verbose: true, source: $source);
     }
 
     /**

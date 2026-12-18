@@ -116,11 +116,11 @@ class GroqWhisperDiagnostics
     }
 
     /** @param list<string> $failedRules */
-    public static function flowFailure(string $traceId, string $stage, Throwable $error, array $failedRules = []): void
+    public static function flowFailure(string $traceId, string $stage, Throwable $error, array $failedRules = [], string $source = 'talk_it_out'): void
     {
         self::write('Groq Whisper flow failure', [
             'trace_id' => $traceId,
-            'source' => 'talk_it_out',
+            'source' => $source,
             'stage' => $stage,
             'final_error_class' => $error::class,
             'failed_upload_rules' => $failedRules,

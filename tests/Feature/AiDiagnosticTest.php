@@ -131,6 +131,27 @@ class AiDiagnosticTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_the_long_whisper_probe_uploads_the_three_minute_webm_and_reports_the_decoded_duration(): void
+    {
+        config([
+            'services.ai_proxy.slots.vps.url' => 'https://relay.test/',
+            'services.ai_proxy.slots.vps.secret' => 'test-relay-secret',
+            'services.groq.key' => 'test-groq-secret',
+            'services.groq.whisper_models' => ['whisper-large-v3-turbo'],
+        ]);
+        Http::preventStrayRequests();
+        Http::fake(['relay.test/*' => Http::response(['text' => 'A synthetic recording.', 'duration' => 180.0])]);
+
+        $this->get('/_diag/ai?only=whisper-probe&via=vps-direct&duration=180&token=diag-token')
+            ->assertOk()
+            ->assertSee('757651 bytes', false)
+            ->assertSee('Whisper decoded duration: 180 seconds; transcript words: 3', false)
+            ->assertDontSee('test-groq-secret', false);
+
+        Http::assertSent(fn ($request) => str_contains($request->body(), 'whisper-diagnostic-180.webm')
+            && strlen($request->body()) > 750000);
+    }
+
     public function test_whisper_report_shows_the_connection_and_http_failures_without_raw_payloads(): void
     {
         $logPath = sys_get_temp_dir().'/whisper-test-'.Str::uuid();

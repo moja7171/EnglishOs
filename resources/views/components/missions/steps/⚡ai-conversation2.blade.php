@@ -9,10 +9,12 @@ use App\Models\MissionRun;
 use App\Services\AiFailure;
 use App\Services\GeminiClient;
 use App\Services\GroqClient;
+use App\Services\GroqWhisperDiagnostics;
 use App\Services\LearnerFeedback;
 use App\Services\SpokenAnswerChecker;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -51,6 +53,7 @@ new class extends Component
 
     public ?string $aiAnswerToLearner = null;
 
+    #[Locked]
     public ?string $finalTranscript = null;
 
     /** @var array<string, bool>|null */
@@ -72,6 +75,9 @@ new class extends Component
     /** The 3-minute challenge's take on the public disk — Mission Result plays it next to Day 1's. */
     #[Locked]
     public ?string $finalAudioPath = null;
+
+    #[Locked]
+    public ?bool $finalCheckPending = null;
 
     /** @var array<string, mixed>|null A LearnerFeedback::review() result. */
     public ?array $feedback = null;
@@ -120,7 +126,7 @@ new class extends Component
 
     protected function draftedProperties(): array
     {
-        return ['roundIndex', 'turns', 'roleReversalDone', 'learnerQuestion', 'aiAnswerToLearner', 'finalTranscript', 'checklist', 'checklistNote', 'checklistRawResponse', 'finalAudioPath'];
+        return ['roundIndex', 'turns', 'roleReversalDone', 'learnerQuestion', 'aiAnswerToLearner', 'finalTranscript', 'checklist', 'checklistNote', 'checklistRawResponse', 'finalAudioPath', 'finalCheckPending'];
     }
 
     /**
@@ -349,22 +355,58 @@ new class extends Component
 
     public function submitFinalChallenge(): void
     {
+        abort_unless(! $this->readOnly && ! $this->completed && $this->run->learner_id === auth()->id(), 403);
         $this->error = null;
-        $this->processing = true;
 
         $this->validate(['audioFile' => ['required', 'file', 'extensions:webm,ogg,mp3,wav,m4a', 'max:20480']]);
 
-        $this->finalAudioPath = $this->keepDraftRecording($this->audioFile, $this->finalAudioPath);
-        $this->audioFile = null;
-        $this->keepStepDraft();
+        try {
+            $this->finalAudioPath = $this->keepDraftRecording($this->audioFile, $this->finalAudioPath);
+            $this->audioFile = null;
+            $this->finalTranscript = null;
+            $this->checklist = null;
+            $this->checklistNote = null;
+            $this->checklistRawResponse = null;
+            $this->finalCheckPending = true;
+            $this->keepStepDraft();
+        } catch (\Throwable $e) {
+            GroqWhisperDiagnostics::flowFailure((string) Str::uuid(), 'save_recording', $e, source: 'final_talk');
+            throw $e;
+        }
+
+        $this->retryFinalCheck();
+    }
+
+    public function retryFinalCheck(): void
+    {
+        abort_unless(! $this->readOnly && ! $this->completed && $this->run->learner_id === auth()->id(), 403);
+
+        if (! $this->finalAudioPath || $this->checklist !== null || $this->finalCheckPending === false) {
+            return;
+        }
+
+        if (! Storage::disk('public')->exists($this->finalAudioPath)) {
+            $this->error = 'The saved recording is missing. Please record it again.';
+
+            return;
+        }
+
+        $this->error = null;
+        $this->processing = true;
+        $traceId = (string) Str::uuid();
+        $stage = 'transcription';
 
         try {
-            $transcript = trim(app(GroqClient::class)->transcribe(Storage::disk('public')->path($this->finalAudioPath)));
-            $this->recordGroqCall();
+            if ($this->finalTranscript === null) {
+                $this->finalTranscript = trim(app(GroqClient::class)->transcribe(Storage::disk('public')->path($this->finalAudioPath), source: 'final_talk', traceId: $traceId));
+                $this->recordGroqCall();
+                $this->keepStepDraft();
+            }
 
+            $stage = 'relevance_check';
             $check = app(SpokenAnswerChecker::class)->checkRelevance(
                 $this->finalPrompt,
-                $transcript,
+                $this->finalTranscript,
                 $this->run->learner->levelDescription(),
                 $this->run->aiToneGuidance(),
             );
@@ -374,13 +416,16 @@ new class extends Component
 
             if ($check['severity'] === 'major') {
                 $this->offTopicHint['final'] = $check['hint'];
+                $this->finalTranscript = null;
+                $this->finalCheckPending = false;
+                $this->keepStepDraft();
 
                 return;
             }
 
             unset($this->offTopicHint['final'], $this->exampleAnswer['final']);
-            $this->finalTranscript = $transcript;
 
+            $stage = 'requirements_check';
             $requirementList = collect($this->requirements)->map(fn ($r) => "\"{$r}\"")->implode(', ');
 
             // Grounds "5+ vocabulary expressions" in the learner's own
@@ -429,9 +474,11 @@ new class extends Component
             $this->checklist = $data['requirements'];
             $this->checklistNote = $data['note'];
             $this->checklistRawResponse = $raw;
+            $this->finalCheckPending = false;
 
             $this->keepStepDraft();
         } catch (\Throwable $e) {
+            GroqWhisperDiagnostics::flowFailure($traceId, $stage, $e, source: 'final_talk');
             $this->error = AiFailure::message($e, "Something went wrong talking to the AI Instructor");
         } finally {
             $this->processing = false;
@@ -441,6 +488,7 @@ new class extends Component
     /** "Try again" on the challenge: record it once more, checked afresh. */
     public function retryFinalChallenge(): void
     {
+        $this->finalCheckPending = false;
         $this->finalTranscript = null;
         $this->checklist = null;
         $this->checklistNote = null;
@@ -711,10 +759,17 @@ new class extends Component
                 <x-own-take :url="$url" />
             @endif
         @else
-            <div class="flex flex-1 flex-col items-center justify-center" wire:loading.remove wire:target="submitFinalChallenge">
+            @if ($finalAudioPath && $finalCheckPending !== false)
+                <div class="space-y-3 rounded-2xl border border-line p-4 dark:border-line-dark" wire:loading.remove wire:target="submitFinalChallenge,retryFinalCheck">
+                    <p class="text-sm font-semibold text-ink dark:text-ink-dark">Your recording is saved. Check it again without recording another take.</p>
+                    <x-own-take :url="$this->finalAudioUrl()" />
+                    <button type="button" wire:click="retryFinalCheck" wire:loading.attr="disabled" class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-full bg-accent px-4 font-bold text-white disabled:opacity-50">Retry check</button>
+                </div>
+            @endif
+            <div class="flex flex-1 flex-col items-center justify-center" wire:loading.remove wire:target="submitFinalChallenge,retryFinalCheck">
                 <x-voice-recorder big field="audioFile" :file="$audioFile" on-recorded="submitFinalChallenge" file-name="final.webm" :target="180" clock />
             </div>
-            <x-ai-thinking wire:loading wire:target="submitFinalChallenge" label="Checking your talk…" />
+            <x-ai-thinking wire:loading wire:target="submitFinalChallenge,retryFinalCheck" label="Checking your talk…" />
             @if ($exampleAnswer['final'] ?? null)
                 <div class="rounded-2xl bg-accent-soft px-4 py-3 dark:bg-accent-soft-dark">
                     <p class="text-xs font-extrabold text-accent-ink uppercase dark:text-accent-ink-dark">Something like this…</p>
@@ -733,7 +788,7 @@ new class extends Component
                 reveal-method="revealExample"
                 decline-method="declineExample"
                 index="final"
-                wire-target="submitFinalChallenge,revealExample,declineExample"
+                wire-target="submitFinalChallenge,retryFinalCheck,revealExample,declineExample"
                 label="Want an example to help you get started?"
             />
             @error('audioFile')

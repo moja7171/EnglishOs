@@ -38,7 +38,7 @@ class AiDiagnosticController extends Controller
         }
 
         if ($request->query('only') === 'whisper-probe') {
-            return $this->whisperLiveProbe((string) $request->query('via', 'vps'));
+            return $this->whisperLiveProbe((string) $request->query('via', 'vps'), $request->query('duration') === '180');
         }
 
         $lines = [
@@ -117,7 +117,7 @@ class AiDiagnosticController extends Controller
         ]);
     }
 
-    private function whisperLiveProbe(string $via): Response
+    private function whisperLiveProbe(string $via, bool $long): Response
     {
         abort_unless(in_array($via, ['vps', 'vps-direct'], true), 422);
         $primary = (string) config('services.ai_proxy.slots.vps.url');
@@ -127,8 +127,10 @@ class AiDiagnosticController extends Controller
 
         $model = (new GroqClient)->configuredChain()[0]['model'] ?? null;
         abort_if($model === null, 422);
-        $path = tempnam(sys_get_temp_dir(), 'diag-wav-');
-        abort_if($path === false, 500);
+        $path = $long
+            ? resource_path('data/whisper-diagnostic-180.webm')
+            : tempnam(sys_get_temp_dir(), 'diag-wav-');
+        abort_if($path === false || ! is_file($path), 500);
 
         $previous = config('services.ai_proxy');
         config([
@@ -137,18 +139,30 @@ class AiDiagnosticController extends Controller
             'services.ai_proxy.secret' => $secret,
         ]);
         try {
-            file_put_contents($path, $this->sampleWav(4));
+            if (! $long) {
+                file_put_contents($path, $this->sampleWav(4));
+            }
             $lines = [
                 "Whisper synthetic probe: {$via}, {$model}, ".filesize($path).' bytes',
-                ...$this->timed(function () use ($model, $path): string {
-                    (new GroqClient(whisperModel: $model, fallbackModel: ''))->transcribe($path, source: 'diagnostic_probe');
+                ...$this->timed(function () use ($model, $path, $long): string {
+                    $client = new GroqClient(whisperModel: $model, fallbackModel: '');
+
+                    if ($long) {
+                        $result = $client->transcribeWithDuration($path, source: 'diagnostic_long_probe');
+
+                        return 'Whisper decoded duration: '.$result['duration'].' seconds; transcript words: '.str_word_count($result['text']);
+                    }
+
+                    $client->transcribe($path, source: 'diagnostic_probe');
 
                     return 'OK — Whisper returned a response for the synthetic tone.';
                 }),
             ];
             $report = $this->redact(implode("\n", $lines));
         } finally {
-            @unlink($path);
+            if (! $long) {
+                @unlink($path);
+            }
             config(['services.ai_proxy' => $previous]);
         }
 
