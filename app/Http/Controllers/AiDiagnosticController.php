@@ -37,6 +37,10 @@ class AiDiagnosticController extends Controller
             return $this->relayReport();
         }
 
+        if ($request->query('only') === 'whisper-probe') {
+            return $this->whisperLiveProbe((string) $request->query('via', 'vps'));
+        }
+
         $lines = [
             'AI diagnostics — '.now()->toDateTimeString().' ('.config('app.timezone').')',
             '',
@@ -110,6 +114,47 @@ class AiDiagnosticController extends Controller
             'Content-Type' => 'text/plain; charset=utf-8',
             'Cache-Control' => 'no-store, private',
             'Referrer-Policy' => 'no-referrer',
+        ]);
+    }
+
+    private function whisperLiveProbe(string $via): Response
+    {
+        abort_unless(in_array($via, ['vps', 'vps-direct'], true), 422);
+        $primary = (string) config('services.ai_proxy.slots.vps.url');
+        $secret = (string) config('services.ai_proxy.slots.vps.secret');
+        abort_if($primary === '' || $secret === '', 422);
+        abort_if($via === 'vps-direct' && (new AiRelayDiagnostics)->originOptions($primary) === null, 422);
+
+        $model = (new GroqClient)->configuredChain()[0]['model'] ?? null;
+        abort_if($model === null, 422);
+        $path = tempnam(sys_get_temp_dir(), 'diag-wav-');
+        abort_if($path === false, 500);
+
+        $previous = config('services.ai_proxy');
+        config([
+            'services.ai_proxy.target' => $via,
+            'services.ai_proxy.url' => $primary,
+            'services.ai_proxy.secret' => $secret,
+        ]);
+        try {
+            file_put_contents($path, $this->sampleWav(4));
+            $lines = [
+                "Whisper synthetic probe: {$via}, {$model}, ".filesize($path).' bytes',
+                ...$this->timed(function () use ($model, $path): string {
+                    (new GroqClient(whisperModel: $model, fallbackModel: ''))->transcribe($path, source: 'diagnostic_probe');
+
+                    return 'OK — Whisper returned a response for the synthetic tone.';
+                }),
+            ];
+            $report = $this->redact(implode("\n", $lines));
+        } finally {
+            @unlink($path);
+            config(['services.ai_proxy' => $previous]);
+        }
+
+        return response($report, 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'Cache-Control' => 'no-store, private',
         ]);
     }
 
@@ -345,12 +390,12 @@ class AiDiagnosticController extends Controller
     }
 
     /** A 2 s, 16 kHz, mono 440 Hz tone as a WAV file's bytes. */
-    private function sampleWav(): string
+    private function sampleWav(int $seconds = 2): string
     {
         $rate = 16_000;
         $pcm = '';
 
-        for ($i = 0; $i < $rate * 2; $i++) {
+        for ($i = 0; $i < $rate * $seconds; $i++) {
             $pcm .= pack('v', (int) (8000 * sin(2 * M_PI * 440 * $i / $rate)) & 0xFFFF);
         }
 

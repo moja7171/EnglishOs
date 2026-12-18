@@ -90,6 +90,10 @@ HOP_BY_HOP = {
     "te", "trailers", "transfer-encoding", "upgrade", "host",
 }
 
+PROXY_METADATA = {
+    "forwarded", "via", "x-real-ip", "true-client-ip",
+}
+
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -141,7 +145,8 @@ class Handler(BaseHTTPRequestHandler):
 
         fwd_headers = {
             k: v for k, v in self.headers.items()
-            if k.lower() not in HOP_BY_HOP and not k.lower().startswith("x-relay-")
+            if k.lower() not in HOP_BY_HOP | PROXY_METADATA
+            and not k.lower().startswith(("x-relay-", "cf-", "x-forwarded-"))
         }
 
         # Stay transparent about compression: the client's Accept-Encoding

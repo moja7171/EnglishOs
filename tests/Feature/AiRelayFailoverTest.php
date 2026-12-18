@@ -162,4 +162,18 @@ class AiRelayFailoverTest extends TestCase
         Http::assertNothingSent();
         $this->assertSame('vps', $this->envTarget());
     }
+
+    public function test_direct_vps_fails_over_to_cloudflare_when_direct_origin_fails_twice(): void
+    {
+        $this->useTarget('vps-direct');
+        config(['services.ai_proxy.slots.local.url' => null]);
+        Http::fake(fn ($request, $options) => isset($options['curl'][CURLOPT_RESOLVE])
+            ? Http::response('', 502)
+            : Http::response('bad auth', 401));
+
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->assertSame('vps-direct', $this->envTarget());
+        $this->artisan('ai:relay-failover')->assertExitCode(0);
+        $this->assertSame('vps', $this->envTarget());
+    }
 }
