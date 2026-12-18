@@ -687,6 +687,7 @@ class ComposerStaticInitdd10e30ec7065eb577b19a4c3968c74e
         'App\\Services\\AiModelChain' => __DIR__ . '/../..' . '/app/Services/AiModelChain.php',
         'App\\Services\\AiPartner' => __DIR__ . '/../..' . '/app/Services/AiPartner.php',
         'App\\Services\\AiPractices' => __DIR__ . '/../..' . '/app/Services/AiPractices.php',
+        'App\\Services\\AiRelayDiagnostics' => __DIR__ . '/../..' . '/app/Services/AiRelayDiagnostics.php',
         'App\\Services\\AiUsage' => __DIR__ . '/../..' . '/app/Services/AiUsage.php',
         'App\\Services\\AppShell' => __DIR__ . '/../..' . '/app/Services/AppShell.php',
         'App\\Services\\AskAnswerChecker' => __DIR__ . '/../..' . '/app/Services/AskAnswerChecker.php',

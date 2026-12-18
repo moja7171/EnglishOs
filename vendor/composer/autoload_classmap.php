@@ -145,6 +145,7 @@ return array(
     'App\\Services\\AiModelChain' => $baseDir . '/app/Services/AiModelChain.php',
     'App\\Services\\AiPartner' => $baseDir . '/app/Services/AiPartner.php',
     'App\\Services\\AiPractices' => $baseDir . '/app/Services/AiPractices.php',
+    'App\\Services\\AiRelayDiagnostics' => $baseDir . '/app/Services/AiRelayDiagnostics.php',
     'App\\Services\\AiUsage' => $baseDir . '/app/Services/AiUsage.php',
     'App\\Services\\AppShell' => $baseDir . '/app/Services/AppShell.php',
     'App\\Services\\AskAnswerChecker' => $baseDir . '/app/Services/AskAnswerChecker.php',
